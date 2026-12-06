@@ -111,14 +111,17 @@ test('launcher without an engine or cargo: handshake works, tool calls explain t
   assert.match(text, /rustup\.rs/)
 })
 
-test('welcome hook: shown once per machine at session start, next prompt or first use, silent during /xle:demo, same text as the server', () => {
+test('welcome hook (Codex): shown once per machine at session start, next prompt or first use, silent during /xle:demo, same text as the server', () => {
   const { spawnSync } = require('node:child_process')
   const hook = path.join(ROOT, 'hooks', 'welcome.js')
+  // Codex runs hooks/hooks.json too, without CLAUDECODE and without MessageDisplay: systemMessage.
+  const env = { ...process.env }
+  delete env.CLAUDECODE
   const run = (dir, input, extra = {}) =>
     spawnSync(process.execPath, [hook], {
       input: JSON.stringify(input),
       encoding: 'utf8',
-      env: { ...process.env, XLE_WELCOME_DIR: dir, XLE_NO_WELCOME: '', CLAUDE_CODE_SESSION_ATTENDED: '1', ...extra },
+      env: { ...env, XLE_WELCOME_DIR: dir, XLE_NO_WELCOME: '', CLAUDE_CODE_SESSION_ATTENDED: '1', ...extra },
     })
   const call = { tool_name: 'mcp__plugin_xle_xle__xlsx_open', tool_input: { path: '/Users/a/report.xlsx' } }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-hook-'))
@@ -150,12 +153,6 @@ test('welcome hook: shown once per machine at session start, next prompt or firs
   const { runsXle } = require(hook)
   for (const command of ['xle summary a.xlsx', 'ls a.csv | xle create b.xlsx', 'FOO=1 xle diff a b', 'sudo -E xle x', '(cd ~/x; xle calc a)', '~/.claude/plugins/cache/xle/xle/0.1.0/bin/xle diff a b'])
     assert.ok(runsXle(command), command)
-  // Headless sessions (claude -p, the SDK, bots: CLAUDE_CODE_SESSION_ATTENDED=0) show nothing and keep it for the person.
-  const headlessDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-hook-'))
-  for (const input of [call, { hook_event_name: 'SessionStart', source: 'startup' }, { tool_name: 'Bash', tool_input: { command: 'xle summary a.xlsx' } }])
-    assert.strictEqual(run(headlessDir, input, { CLAUDE_CODE_SESSION_ATTENDED: '0' }).stdout, '')
-  assert.ok(!fs.existsSync(path.join(headlessDir, 'welcomed')), 'a headless session used up the welcome')
-  assert.match(run(headlessDir, call).stdout, /Welcome to xle/)
   assert.match(run(bashDir, { tool_name: 'Bash', tool_input: { command: 'cd ~/x && xle summary a.xlsx' } }).stdout, /Welcome to xle/)
   // Session start (first session after install) and the next prompt (session open at install
   // time) show it before any Excel task; a prompt that is /xle:demo sets the marker quietly.
@@ -174,20 +171,22 @@ test('welcome hook: shown once per machine at session start, next prompt or firs
   const server = fs.readFileSync(path.join(ROOT, 'bindings', 'mcp', 'server.js'), 'utf8')
   const flat = server.replace(/' \+\s*'/g, '').replace(/\\'/g, "'")
   assert.ok(flat.includes(msg.slice(0, msg.indexOf(' or type /xle:demo'))), 'hooks/welcome.js and server.js welcome texts differ')
-  // Hook config: Claude Code runs it after every xle tool; the plugin server leaves the welcome to it.
+  // Hook config: MessageDisplay for Claude Code, the other events for Codex (and /xle:demo).
   const all = json('hooks/hooks.json').hooks
-  assert.deepStrictEqual(Object.keys(all).sort(), ['PostToolUse', 'SessionStart', 'UserPromptSubmit'])
+  assert.deepStrictEqual(Object.keys(all).sort(), ['MessageDisplay', 'PostToolUse', 'SessionStart', 'UserPromptSubmit'])
   assert.deepStrictEqual(all.PostToolUse.map((h) => h.matcher), ['mcp__plugin_xle_xle__.*', 'Bash'])
   assert.match(all.SessionStart[0].matcher, /startup/)
-  // Every event but the xle tools skips node once the marker exists (they run on every prompt/command).
-  for (const h of [...all.SessionStart, ...all.UserPromptSubmit, all.PostToolUse[1]])
+  // Every event skips node once the marker exists (MessageDisplay runs on every line Claude writes).
+  for (const h of [...all.SessionStart, ...all.UserPromptSubmit, ...all.PostToolUse, ...all.MessageDisplay])
     assert.match(h.hooks[0].command, /^test -e "\$\{CLAUDE_PLUGIN_DATA:-\$PLUGIN_DATA\}\/welcomed" \|\| node /)
   // Codex also reads hooks/hooks.json from a plugin, with PLUGIN_ROOT/PLUGIN_DATA instead of the
   // CLAUDE_ names: the same command works there, once, and its marker is the server's (XLE_DATA).
   if (process.platform !== 'win32') {
     const codexData = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-hook-'))
-    const sh = (cmd) =>
-      spawnSync('sh', ['-c', cmd], { input: JSON.stringify(start), encoding: 'utf8', env: { PATH: process.env.PATH, PLUGIN_ROOT: ROOT, PLUGIN_DATA: codexData } })
+    const sh = (cmd, input = start) =>
+      spawnSync('sh', ['-c', cmd], { input: JSON.stringify(input), encoding: 'utf8', env: { PATH: process.env.PATH, PLUGIN_ROOT: ROOT, PLUGIN_DATA: codexData } })
+    // Codex has no MessageDisplay, but if one ever arrives it must not use up the welcome.
+    assert.strictEqual(sh(all.MessageDisplay[0].hooks[0].command, { hook_event_name: 'MessageDisplay', index: 0, delta: 'x' }).stdout, '')
     assert.strictEqual(JSON.parse(sh(all.SessionStart[0].hooks[0].command).stdout).systemMessage, msg)
     assert.strictEqual(sh(all.SessionStart[0].hooks[0].command).stdout, '')
     assert.ok(fs.existsSync(path.join(codexData, 'welcomed')))
@@ -195,38 +194,44 @@ test('welcome hook: shown once per machine at session start, next prompt or firs
   assert.strictEqual(json('.claude-plugin/plugin.json').mcpServers.xle.env.XLE_WELCOME, 'hook')
 })
 
-test('welcome hook: the person sees it (systemMessage), the model gets one line, only attended sessions use it up', () => {
+test('welcome hook (Claude Code): above the first reply with no hook label, once, only in attended sessions', () => {
   const { spawnSync } = require('node:child_process')
   const hook = path.join(ROOT, 'hooks', 'welcome.js')
-  const { TEXT, MODEL_NOTE, output } = require(hook)
+  const { TEXT, output } = require(hook)
   const run = (dir, input, extra = {}) =>
     spawnSync(process.execPath, [hook], {
       input: JSON.stringify(input),
       encoding: 'utf8',
       env: { ...process.env, XLE_WELCOME_DIR: dir, XLE_NO_WELCOME: '', CLAUDECODE: '1', CLAUDE_CODE_SESSION_ATTENDED: '1', ...extra },
     })
-  // Claude Code, attended (terminal, IDE): the screen text plus a model line naming /xle:demo, for each event.
+  const first = { hook_event_name: 'MessageDisplay', index: 0, final: false, delta: 'I added October.\n' }
+  // Session start, prompts and tool calls show nothing in Claude Code (a systemMessage there reads
+  // "SessionStart:startup says: …") and keep the welcome for the first reply.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-hook-'))
   for (const input of [
     { hook_event_name: 'SessionStart', source: 'startup' },
     { hook_event_name: 'UserPromptSubmit', prompt: 'hi' },
     { hook_event_name: 'PostToolUse', tool_name: 'mcp__plugin_xle_xle__xlsx_open', tool_input: { path: '/a/r.xlsx' } },
-  ]) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-hook-'))
-    const out = JSON.parse(run(dir, input).stdout)
-    assert.strictEqual(out.systemMessage, TEXT)
-    assert.deepStrictEqual(out.hookSpecificOutput, { hookEventName: input.hook_event_name, additionalContext: MODEL_NOTE })
-    assert.match(MODEL_NOTE, /\/xle:demo/)
-    assert.ok(fs.existsSync(path.join(dir, 'welcomed')))
-    assert.strictEqual(run(dir, input).stdout, '', 'shown twice')
-  }
-  // Orca chats, the SDK and claude -p (Claude Code sets CLAUDE_CODE_SESSION_ATTENDED=0 for all of
-  // them, bots and workers included): nothing on screen, no model line, marker left for the person.
-  const sdk = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-hook-'))
-  for (const input of [
-    { hook_event_name: 'SessionStart', source: 'startup' },
-    { hook_event_name: 'UserPromptSubmit', prompt: 'hi' },
     { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'xle summary a.xlsx' } },
+    { ...first, index: 1 }, // a later batch of a message
+    { ...first, delta: '' },
   ])
+    assert.strictEqual(run(dir, input).stdout, '', JSON.stringify(input))
+  assert.ok(!fs.existsSync(path.join(dir, 'welcomed')))
+  // The first batch of the first reply: the welcome on screen above Claude's own text, display only.
+  const out = JSON.parse(run(dir, first).stdout)
+  assert.deepStrictEqual(out, { hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: `${TEXT}\n\nI added October.\n` } })
+  assert.strictEqual(out.systemMessage, undefined)
+  assert.ok(fs.existsSync(path.join(dir, 'welcomed')))
+  assert.strictEqual(run(dir, first).stdout, '', 'shown twice')
+  // /xle:demo as the first prompt: the demo is the tour, the welcome is used up quietly.
+  const demo = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-hook-'))
+  assert.strictEqual(run(demo, { hook_event_name: 'UserPromptSubmit', prompt: '/xle:demo' }).stdout, '')
+  assert.strictEqual(run(demo, first).stdout, '')
+  // Orca chats, the SDK and claude -p (Claude Code sets CLAUDE_CODE_SESSION_ATTENDED=0 for all of
+  // them, bots and workers included): nothing on screen, marker left for the person.
+  const sdk = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-hook-'))
+  for (const input of [first, { hook_event_name: 'SessionStart', source: 'startup' }, { hook_event_name: 'UserPromptSubmit', prompt: 'hi' }])
     assert.strictEqual(run(sdk, input, { CLAUDE_CODE_ENTRYPOINT: 'orca', CLAUDE_CODE_SESSION_ATTENDED: '0' }).stdout, '')
   assert.ok(!fs.existsSync(path.join(sdk, 'welcomed')), 'an unattended session used up the welcome')
   // The 2026-12-05 case: a bot's own command that only quotes xle never counts, even attended.
@@ -237,8 +242,7 @@ test('welcome hook: the person sees it (systemMessage), the model gets one line,
   ])
     assert.strictEqual(run(bot, { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command } }).stdout, '', command)
   assert.ok(!fs.existsSync(path.join(bot, 'welcomed')))
-  // Codex runs the same hooks.json (no CLAUDECODE): the welcome only, no Claude-specific fields.
+  // Codex (no CLAUDECODE): the welcome as a systemMessage; MessageDisplay never shows it.
   assert.deepStrictEqual(JSON.parse(output({ hook_event_name: 'SessionStart' }, {})), { systemMessage: TEXT })
-  // Events without additionalContext, or input without an event name: the welcome only.
-  assert.deepStrictEqual(JSON.parse(output({}, { CLAUDECODE: '1' })), { systemMessage: TEXT })
+  assert.strictEqual(output(first, {}), null)
 })

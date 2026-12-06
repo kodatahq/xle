@@ -71,15 +71,15 @@ Codex model can be run.
 ### First-run welcome
 
 Right after install, the user sees one line: what xle does, three things to ask, and
-`/xle:demo`. In Claude Code a `SessionStart` hook shows it when the next session starts, and
-a `UserPromptSubmit` hook on the next message when the session was already open at install
-(Claude Code has no install event, and that session's start has passed); both return it as
-`systemMessage`, so it appears before any Excel task. Before this, it waited for the first
-xle tool call, so a user who had just installed saw nothing. Asking the model to relay a
-note in the tool result reached the user in 9–10 of 15 sessions (it gets dropped after multi-step edits). The
-`PostToolUse` hook (`hooks/welcome.js`, also on the `xle` command through Bash) stays as a
-fallback; it returns the welcome as `systemMessage`, which Claude Code prints itself, and
-stays silent during `/xle:demo`. Codex reads the same `hooks/hooks.json` from a plugin
+`/xle:demo`. In Claude Code a `MessageDisplay` hook puts it on screen above Claude's first
+reply after install, in a new session or one that was already open (Claude Code has no
+install event). It is display only (`displayContent`): the model never sees it, and it has no
+label. A `systemMessage` from `SessionStart` or `UserPromptSubmit`, used before, always shows
+as `SessionStart:startup says: Welcome to xle: …`. Before that, it waited for the first xle
+tool call, so a user who had just installed saw nothing. Asking the model to relay a note in
+the tool result reached the user in 9–10 of 15 sessions (it gets dropped after multi-step
+edits). The other hooks only notice `/xle:demo` (the tour itself) and use the welcome up
+quietly. Codex reads the same `hooks/hooks.json` from a plugin
 (with `PLUGIN_ROOT`/`PLUGIN_DATA`, which the commands fall back to), but it runs a plugin's
 hooks only after the user trusts them in `/hooks` and has no install event either; until then
 Codex, like other clients, gets the note at the top of the first tool result. Hook and server

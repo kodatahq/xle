@@ -110,7 +110,7 @@ That branch holds only what the plugin needs, no source code:
 |---|---|
 | `.claude-plugin/`, `.agents/plugins/`, `plugin.json`, `.mcp.json`, `mcp.json` | manifests (Claude Code, Codex) |
 | `skills/xle/SKILL.md`, `commands/*.md` | the skill and the slash commands |
-| `hooks/hooks.json`, `hooks/welcome.js` | Claude Code hooks: a one-line welcome once per machine, at the first session start or prompt after install (failing that, the first time xle runs; other clients get it in the first tool result; `XLE_NO_WELCOME=1` turns both off) |
+| `hooks/hooks.json`, `hooks/welcome.js` | Hooks: a one-line welcome once per machine after install. Claude Code shows it above Claude's first reply (`MessageDisplay`, so it has no hook label); Codex at the first session start, prompt or xle run; other clients get it in the first tool result. `XLE_NO_WELCOME=1` turns both off |
 | `launcher/xle.js`, `bin/xle`, `bin/xle.cmd` | the MCP launcher (Node, no dependencies) and the CLI wrapper |
 | `engines/xle-<version>-<platform>.tar.gz` | the prebuilt engine for the five platforms (about 8 MB each) |
 | `release.json` | the SHA-256 of each archive and the source commit it was built from |
