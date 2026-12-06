@@ -45,6 +45,18 @@ repo README (`/plugin marketplace add kodatahq/xle`, `/plugin install xle@xle`),
 Codex steps in `docs/quickstart.md`, and a "View on GitHub" button. The nav also links to the repo.
 Repo links live in `src/config.ts`.
 
+## Type
+
+One family: JetBrains Mono (SIL Open Font License 1.1, `public/fonts/OFL.txt`), self-hosted, no
+third-party font request. `public/fonts/` holds two variable woff2 files (upright and italic, weights
+100 to 800), subset to Latin plus the few symbols the page uses (– · × → ’): about 20 KB each. The
+upright one is preloaded in `index.html`; both use `font-display: swap`. Figures are monospaced, so
+numbers line up in the bars and the table without extra settings.
+
+The README banner and benchmark charts use the same font, drawn as outlines because GitHub shows
+repo SVGs as images that cannot load web fonts: see `bench/charts/make-charts.mjs` and
+`bench/charts/make-glyphs.py`.
+
 ## React Bits
 
 `src/components/reactbits/` holds two components copied unmodified from
