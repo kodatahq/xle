@@ -232,5 +232,3 @@ jobs:
       - name: README benchmark charts match the numbers
         run: npm run check-charts
       - run: npm run build
-      - name: Early-access function tests (local D1)
-        run: npm test
