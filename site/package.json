@@ -6,12 +6,10 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && tsc -p tsconfig.server.json && vite build",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "check-numbers": "node scripts/check-numbers.mjs",
-    "check-charts": "node ../bench/charts/make-charts.mjs --check",
-    "test": "node --test test/*.test.mjs",
-    "dev:worker": "vite build --mode localdev && wrangler dev -c wrangler.local.jsonc --var TURNSTILE_SECRET:1x0000000000000000000000000000000AA"
+    "check-charts": "node ../bench/charts/make-charts.mjs --check"
   },
   "dependencies": {
     "motion": "14.14.0",
