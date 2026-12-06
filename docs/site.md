@@ -51,6 +51,7 @@ and Turnstile. The page, the route and the bindings are gone. Left in the Cloudf
 unused, for the owner to keep or delete:
 
 - the D1 database `xle-early-access` (tables `early_access` and `early_access_attempts`);
-- the Worker secret `TURNSTILE_SECRET` and the Turnstile widget for `xle.mrpt.dev`.
+- the Turnstile widget for `xle.mrpt.dev`. (Its `TURNSTILE_SECRET` Worker secret went away with the
+  first assets-only deploy.)
 
 The code is in the git history before the commit that removed it.
