@@ -2,10 +2,6 @@
 
 Version 1.0
 
-<!-- OWNER TO CONFIRM before merge: the legal entity in section 1 ("[LEGAL ENTITY NAME],
-the maintainer of xle (kodatahq)"). Replace the placeholder with the registered name and
-country of the company or person who holds the commercial licence. -->
-
 This agreement is based on the Apache Software Foundation Individual Contributor License
 Agreement v2.2, shortened and adapted for a project that is offered under both the GNU
 Affero General Public License and a commercial licence.
@@ -17,7 +13,7 @@ account, the comment and its date are recorded as your signature.
 
 ## 1. Definitions
 
-**"We"** or **"Us"** means [LEGAL ENTITY NAME], the maintainer of xle (GitHub organisation
+**"We"** or **"Us"** means kodata, the maintainer of xle (GitHub organisation
 kodatahq), and any successor or entity it assigns this agreement to under section 7.
 
 **"You"** means the individual who signs this agreement.
