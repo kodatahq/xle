@@ -677,7 +677,8 @@ fn finish(a: &Args, before: &[u8], new: Vec<u8>, rep: Value, out: Option<String>
         .flatten()
         .filter_map(|x| x.as_str().map(str::to_string))
         .collect();
-    let d = crate::diff::diff_allow(before, &new, 0, &allow).map_err(e1)?;
+    // Cells listed (up to 5,000) so the check can name the cells written.
+    let d = crate::diff::diff_allow(before, &new, 5000, &allow).map_err(e1)?;
     // Model checks on the cells this write changed (new findings only).
     let audit = if a.switches.contains("--no-audit") || rep.get("imported").is_some() {
         None
@@ -696,6 +697,11 @@ fn finish(a: &Args, before: &[u8], new: Vec<u8>, rep: Value, out: Option<String>
     };
     v["lossless"] = d["lossless"].clone();
     v["check"] = d["verdict"].clone();
+    // The line to end a reply with. Not after inserts or deletes: moved cells are not changes.
+    let proof = d["proof"].as_str().filter(|_| v.get("structure").is_none()).map(str::to_string);
+    if let Some(p) = &proof {
+        v["proof"] = json!(p);
+    }
     if let Some(au) = &audit {
         v["audit"] = au.clone();
     }
@@ -704,6 +710,9 @@ fn finish(a: &Args, before: &[u8], new: Vec<u8>, rep: Value, out: Option<String>
     } else {
         let mut s = crate::report_text(&v);
         s.push_str(&format!("check: {}\n", d["verdict"].as_str().unwrap_or("")));
+        if let Some(p) = &proof {
+            s.push_str(&format!("in one line (end your reply with it): {p}\n"));
+        }
         if let Some(au) = &audit {
             s.push_str(&crate::audit::audit_text(au).replacen("audit:", "audit of the cells you wrote:", 1));
         }

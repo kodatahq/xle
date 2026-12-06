@@ -24,8 +24,9 @@ which changes only what you ask for and proves it:
 - Models: `xle model FILE` before building (notes with sign/unit/period conventions, rows still empty);
   `xle check OUT --since FILE` when done (new findings incl. signs, and a 10% input-perturbation test of
   what you wrote: what moves, which way, what does not move).
-- `xle diff FILE OUT`: confirm only the intended cells changed ("Nothing else changed"); end your
-  reply with that one-line check, e.g. "Only Data!B11 and Data!C11 changed; everything else is byte-identical."
+- `xle diff FILE OUT`: confirm only the intended cells changed ("Nothing else changed"). End your
+  reply with the `in one line` check every write prints, e.g. "Only Data!B11 and Data!C11 changed;
+  everything else is byte-identical."
 
 Change only the cells the user asked for; for anything else that looks like it should change
 (a title, a date, a formula), ask first or suggest it in your reply.

@@ -810,61 +810,12 @@ function session(p, cwd) {
   return s
 }
 
-// The one-line proof an agent ends its reply with after an edit, built from a diff result:
-// "Only Data!B11 and Data!C11 changed (plus 8 formula results that depend on them); everything
-// else is byte-identical." Cells whose formula is unchanged and only the cached result moved are
-// the recalculated results; the rest are the cells written. Empty when the diff found nothing.
-function proofLine(d) {
-  if (!d || !Array.isArray(d.cells)) return ''
-  if (!d.lossless)
-    return 'xle found changes outside the cells written (ATTENTION above): tell the user what they are; do not say that nothing else changed.'
-  const isFormula = (v) => v && typeof v === 'object' && typeof v.f === 'string'
-  const recalc = d.cells.filter((c) => isFormula(c.before) && isFormula(c.after) && c.before.f === c.after.f && !c.style)
-  const written = d.cells.filter((c) => !recalc.includes(c)).map((c) => c.cell)
-  if (written.length === 0 && recalc.length === 0) return ''
-  let what
-  if (d.cells_changed > d.cells.length) what = `the ${d.cells_changed} cells listed`
-  else if (written.length === 0) what = `${recalc.length} formula result(s)`
-  else if (written.length <= 6) what = written.length === 1 ? written[0] : `${written.slice(0, -1).join(', ')} and ${written[written.length - 1]}`
-  else {
-    // Many cells: one bounding range per sheet ("40 cells in Data!B2:C21").
-    const bySheet = new Map()
-    for (const ref of written) {
-      const m = /^(.*)!\$?([A-Z]+)\$?(\d+)$/.exec(ref)
-      if (!m) continue
-      const col = [...m[2]].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0)
-      const b = bySheet.get(m[1]) || { r0: Infinity, r1: 0, c0: Infinity, c1: 0 }
-      b.r0 = Math.min(b.r0, +m[3]); b.r1 = Math.max(b.r1, +m[3]); b.c0 = Math.min(b.c0, col); b.c1 = Math.max(b.c1, col)
-      bySheet.set(m[1], b)
-    }
-    const letters = (n) => (n > 26 ? letters(Math.floor((n - 1) / 26)) : '') + String.fromCharCode(65 + ((n - 1) % 26))
-    const ranges = [...bySheet].map(([sh, b]) => `${sh}!${letters(b.c0)}${b.r0}:${letters(b.c1)}${b.r1}`)
-    what = `${written.length} cells in ${ranges.join(', ')}`
-  }
-  const plus = d.cells_changed <= d.cells.length && written.length && recalc.length ? ` (plus ${recalc.length} formula result(s) that depend on them)` : ''
-  // What the verdict says beyond the cells (a table that grew, a sheet added, column widths…),
-  // without the bookkeeping (used range, styles.xml) a reader does not care about.
-  const extra = String(d.verdict || '')
-    .replace(/^[^.]*\.\s*/, '')
-    .replace(/\d+ of \d+ parts byte-identical[^.]*\.\s*/, '')
-    .replace(/In edited sheets, everything except the listed cells is byte-identical( apart from)?\.?\s*/, '')
-    .replace(/[^;.]*used range \(<dimension>\)[^;.]*[;.]?\s*/g, '')
-    .replace(/Expected bookkeeping:.*?\.(\s+|$)/, '')
-    .replace(/Nothing else changed\.\s*/, '')
-    .replace(/\s*;\s*/g, '; ')
-    .replace(/[;\s]+(\.|$)/g, '$1')
-    .trim()
-  return extra
-    ? `Only ${what} changed${plus}; also: ${extra.replace(/\.$/, '')}. Nothing else changed.`
-    : `Only ${what} changed${plus}; everything else is byte-identical.`
-}
-
 // Appended to xlsx_save and xlsx_diff results so every agent ends an edit reply with the proof.
 function proofNote(d) {
-  const line = proofLine(d)
-  if (!line) return ''
-  if (!d.lossless) return '\n' + line
-  return `\nEnd your reply to the user with this line, as written: "${line}"`
+  if (!d) return ''
+  if (!d.lossless)
+    return '\nxle found changes outside the cells written (ATTENTION above): tell the user what they are; do not say that nothing else changed.'
+  return d.proof ? `\nEnd your reply to the user with this line, as written: "${d.proof}"` : ''
 }
 
 function structuralNote(s) {

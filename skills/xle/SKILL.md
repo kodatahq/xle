@@ -55,8 +55,8 @@ Two equivalent interfaces:
    `xle diff ORIGINAL OUT` compares any two files.
 5. **Save** to a new path unless the user asked to overwrite (`-o OUT`; `--in-place` only on
    request). Tell the user what changed, from the report, and end your reply with the one-line
-   check from the save or diff, e.g. "Only Data!B11 and Data!C11 changed; everything else is
-   byte-identical." (`xlsx_save` prints the line to use.)
+   check that every write prints (`in one line (end your reply with it): …`; MCP: `xlsx_save`),
+   e.g. "Only Data!B11 and Data!C11 changed; everything else is byte-identical."
 
 **Change only what the user asked for.** If another cell looks like it should change too (a
 title or report date, a label, a total, a formula you think is wrong), do not edit it: ask
