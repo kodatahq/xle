@@ -4,6 +4,38 @@ Round 2 (2026-12-05) made the in-agent install the main path and measured how of
 agent picks xle on its own. Round 1 (2026-12-04, below it) fixed the install paths and the
 newcomer docs.
 
+## Round 3 (2026-12-06): edit replies
+
+Three things seen in real sessions on `monthly-report.xlsx` ("Add October …: revenue 48,200,
+costs 39,100"): the agent also changed the report month in `Summary!B1` on its own; the Codex
+reply did not say that nothing else changed; and in Claude Code the first calls of
+`xlsx_find`, `xlsx_set_cells` and `xlsx_save` used guessed argument names (tool schemas load
+on demand there). Changes:
+
+- **Only what was asked.** The server instructions, the skill (a short "Every edit" block at
+  the top) and the `xlsx_set_cells` / `xlsx_fill_template` descriptions say to change only the
+  cells asked for and to ask before touching any other.
+- **The proof, in one line.** The diff now builds the line to end a reply with ("Only Data!B11
+  and Data!C11 changed (plus 8 formula result(s) that depend on them); everything else is
+  byte-identical."). `xlsx_save` and `xlsx_diff` return it, and every CLI write prints it as
+  `in one line (end your reply with it): …`; Codex mostly edits through the CLI.
+- **Argument names.** The instructions list the arguments of the most used tools; common
+  guesses are accepted (`file_path`, `query`, `cells`, `output_path`, `range`, `{cell: value}`
+  maps, `address`); a missing argument names what the tool takes and what it got.
+
+Eight fresh sessions per arm, same eight prompts (three times the October prompt, then a new
+month, two budget edits, a price change and a correction), copies of the samples in a temp folder:
+
+| | Claude Code `-p` before → after | Claude Code terminal before → after | Codex `exec` before → after |
+|---|---|---|---|
+| sessions with an unasked edit | 3 → 0 | 3 → 0 | 3 → 0 |
+| reply ends with the one-line check | 0 → 8 | 1 → 8 | 0 → 7 |
+| reply says nothing else changed, in any words | 8 → 8 | 8 → 8 | 0 → 7 |
+| first calls with wrong argument names | 0 → 0 | 0 → 0 | 0 → 0 |
+
+The wrong-name first calls did not happen in these 48 sessions (Claude loaded the schemas
+first each time); the guesses from the real session are covered by `server.test.js`.
+
 ## Round 2 (2026-12-05): install from inside the agent, ready to go
 
 Claude Code 2.1.333 (Opus 5.5, Claude subscription), Codex CLI 0.174 (plugin plumbing only,
@@ -71,15 +103,15 @@ Codex model can be run.
 ### First-run welcome
 
 Right after install, the user sees one line: what xle does, three things to ask, and
-`/xle:demo`. In Claude Code a `SessionStart` hook shows it when the next session starts, and
-a `UserPromptSubmit` hook on the next message when the session was already open at install
-(Claude Code has no install event, and that session's start has passed); both return it as
-`systemMessage`, so it appears before any Excel task. Before this, it waited for the first
-xle tool call, so a user who had just installed saw nothing. Asking the model to relay a
-note in the tool result reached the user in 9–10 of 15 sessions (it gets dropped after multi-step edits). The
-`PostToolUse` hook (`hooks/welcome.js`, also on the `xle` command through Bash) stays as a
-fallback; it returns the welcome as `systemMessage`, which Claude Code prints itself, and
-stays silent during `/xle:demo`. Codex reads the same `hooks/hooks.json` from a plugin
+`/xle:demo`. In Claude Code a `MessageDisplay` hook puts it on screen above Claude's first
+reply after install, in a new session or one that was already open (Claude Code has no
+install event). It is display only (`displayContent`): the model never sees it, and it has no
+label. A `systemMessage` from `SessionStart` or `UserPromptSubmit`, used before, always shows
+as `SessionStart:startup says: Welcome to xle: …`. Before that, it waited for the first xle
+tool call, so a user who had just installed saw nothing. Asking the model to relay a note in
+the tool result reached the user in 9–10 of 15 sessions (it gets dropped after multi-step
+edits). The other hooks only notice `/xle:demo` (the tour itself) and use the welcome up
+quietly. Codex reads the same `hooks/hooks.json` from a plugin
 (with `PLUGIN_ROOT`/`PLUGIN_DATA`, which the commands fall back to), but it runs a plugin's
 hooks only after the user trusts them in `/hooks` and has no install event either; until then
 Codex, like other clients, gets the note at the top of the first tool result. Hook and server

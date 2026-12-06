@@ -1116,6 +1116,9 @@ pub fn diff_allow(a: &[u8], b: &[u8], max_cells: usize, allow: &[String]) -> R<V
                 parts.join(", ")
             ));
             v["rename_parts"] = json!(parts);
+            if let Some(o) = v.as_object_mut() {
+                o.remove("proof");
+            }
             v["sheets_renamed"] = json!(renames.iter().map(|(o, n)| json!({"from": o, "to": n})).collect::<Vec<_>>());
             return Ok(v);
         }
@@ -1149,6 +1152,9 @@ pub fn diff_allow(a: &[u8], b: &[u8], max_cells: usize, allow: &[String]) -> R<V
         }
         let verdict = v["verdict"].as_str().unwrap_or("").to_string();
         v["verdict"] = json!(format!("Sheet deleted: {}. Apart from the delete: {verdict}", parts.join(", ")));
+        if let Some(o) = v.as_object_mut() {
+            o.remove("proof");
+        }
         v["sheets_deleted"] = json!(reps
             .iter()
             .map(|r| json!({"sheet": r.sheet, "parts_removed": r.parts_removed, "ref_errors": r.ref_errors}))
@@ -1665,8 +1671,38 @@ fn diff_inner(a: &[u8], b: &[u8], max_cells: usize, allow: &[String]) -> R<Value
             stale.len()
         ));
     }
+    // The one line an agent ends its reply with after an edit (only when nothing unexpected changed).
+    let proof = if warnings.is_empty() {
+        let mut extras: Vec<String> = vec![];
+        for so in &sheets_out {
+            let (Some(sh), Some(note)) = (so["sheet"].as_str(), so["note"].as_str()) else { continue };
+            // The used range (<dimension>) is bookkeeping a reader does not care about.
+            let rest: Vec<&str> = note.split("; ").filter(|x| !x.starts_with("used range")).collect();
+            if !rest.is_empty() {
+                extras.push(format!("{}: {}", quote_sheet(sh), rest.join("; ")));
+            }
+        }
+        extras.extend(plain.iter().cloned());
+        if !other_added.is_empty() {
+            extras.push(format!(
+                "parts added: {}",
+                other_added.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+            ));
+        }
+        if !sheets_added.is_empty() {
+            let names: Vec<String> =
+                sheets_added.iter().map(|s| quote_sheet(s["sheet"].as_str().unwrap_or(""))).collect();
+            extras.push(format!("new sheet(s): {}", names.join(", ")));
+        }
+        proof_line(&cells_out, cells_total, &extras)
+    } else {
+        None
+    };
     let mut out = Map::new();
     out.insert("verdict".into(), json!(verdict));
+    if let Some(p) = proof {
+        out.insert("proof".into(), json!(p));
+    }
     if !stale.is_empty() {
         out.insert("stale_pivots".into(), Value::Array(stale));
     }
@@ -1704,6 +1740,70 @@ fn diff_inner(a: &[u8], b: &[u8], max_cells: usize, allow: &[String]) -> R<Value
         out.insert("other_changes".into(), Value::Array(other));
     }
     Ok(Value::Object(out))
+}
+
+/// "Only Data!B11 and Data!C11 changed (plus 8 formula result(s) that depend on them); everything else
+/// is byte-identical." from the changed cells of a diff: a formula cell whose formula is the same and
+/// only its cached result moved is a recalculated result; the others are the cells written. `extras`
+/// are the other changes the verdict describes (a table that grew, column widths, a new sheet).
+fn proof_line(cells: &[Value], total: usize, extras: &[String]) -> Option<String> {
+    if total == 0 && extras.is_empty() {
+        return None;
+    }
+    let formula = |v: &Value| v.get("f").and_then(Value::as_str).map(str::to_string);
+    let recalc = |c: &Value| {
+        c.get("style").is_none() && formula(&c["before"]).is_some() && formula(&c["before"]) == formula(&c["after"])
+    };
+    let listed_all = cells.len() >= total;
+    let written: Vec<&str> = cells.iter().filter(|c| !recalc(c)).filter_map(|c| c["cell"].as_str()).collect();
+    let n_recalc = cells.iter().filter(|c| recalc(c)).count();
+    let what = if total == 0 {
+        String::new()
+    } else if !listed_all {
+        format!("the {total} cells listed")
+    } else if written.is_empty() {
+        format!("{n_recalc} formula result(s)")
+    } else if written.len() <= 6 {
+        match written.split_last() {
+            Some((last, [])) => last.to_string(),
+            Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+            None => String::new(),
+        }
+    } else {
+        // Many cells: one bounding range per sheet ("40 cells in Data!B2:C21").
+        let mut boxes: Vec<(String, u32, u32, u32, u32)> = vec![];
+        for r in &written {
+            let Some((sh, a1)) = r.rsplit_once('!') else { continue };
+            let Ok(c) = CellRef::parse(a1) else { continue };
+            match boxes.iter_mut().find(|b| b.0 == sh) {
+                Some(b) => {
+                    b.1 = b.1.min(c.row);
+                    b.2 = b.2.max(c.row);
+                    b.3 = b.3.min(c.col);
+                    b.4 = b.4.max(c.col);
+                }
+                None => boxes.push((sh.to_string(), c.row, c.row, c.col, c.col)),
+            }
+        }
+        let ranges: Vec<String> = boxes
+            .iter()
+            .map(|b| {
+                let (from, to) = (CellRef { row: b.1, col: b.3 }, CellRef { row: b.2, col: b.4 });
+                format!("{}!{}:{}", b.0, from.to_a1(), to.to_a1())
+            })
+            .collect();
+        format!("{} cells in {}", written.len(), ranges.join(", "))
+    };
+    let plus = if listed_all && !written.is_empty() && n_recalc > 0 {
+        format!(" (plus {n_recalc} formula result(s) that depend on them)")
+    } else {
+        String::new()
+    };
+    Some(match (what.is_empty(), extras.is_empty()) {
+        (false, true) => format!("Only {what} changed{plus}; everything else is byte-identical."),
+        (false, false) => format!("Only {what} changed{plus}; also: {}. Nothing else changed.", extras.join("; ")),
+        (true, _) => format!("Only this changed: {}. Nothing else changed.", extras.join("; ")),
+    })
 }
 
 pub fn diff_text(v: &Value) -> String {

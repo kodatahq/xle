@@ -23,7 +23,13 @@ const INSTRUCTIONS =
   'xlsx_features. Wrong totals or formula bugs: xlsx_inspect. New workbooks: xlsx_create (from scratch or from a CSV). ' +
   'Pass absolute file paths. xlsx_calc computes formula results (what-if, nothing written) and only reports values it ' +
   'can trust; edits store the trusted results as cached values (xlsx_recalc does it on demand). Excel also ' +
-  'recalculates everything when the file is opened.'
+  'recalculates everything when the file is opened. ' +
+  'Argument names: xlsx_open {path}; xlsx_read_range {path, target}; xlsx_find {path, terms: ["…"]}; ' +
+  'xlsx_set_cells {path, edits: [{cell: "Sheet!B4", value}]}; xlsx_diff {path}; xlsx_save {path, out_path}. ' +
+  'Change only the cells the user asked for. If something else looks like it should change too (a title, a date, a ' +
+  'label, a formula), do not edit it: ask first, or suggest it in your reply. After an edit, end your reply with the ' +
+  'one-line check that xlsx_save (or xlsx_diff) gives, e.g. "Only Data!B11 and Data!C11 changed; everything else is ' +
+  'byte-identical."'
 
 // First run: the first successful tool call on this machine starts with a short welcome for
 // the user to relay, once. A marker file in the plugin data folder (else ~/.cache/xle) records it.
@@ -47,7 +53,7 @@ function welcomeOnce() {
   }
   const demo = /codex/i.test(clientName) ? 'ask for "an xle demo"' : 'type /xle:demo'
   return (
-    '[First use of xle on this machine, shown once. End your reply to the user with this welcome, as written:] ' +
+    '[First use of xle on this machine, shown once. Start your reply to the user with this welcome, as written:] ' +
     'Welcome to xle: it edits Excel files without breaking them, changes only the cells you ask for and shows what ' +
     'changed. Try "what\'s in ~/report.xlsx?", "fix the totals in ~/budget.xlsx" or "compare v1.xlsx and v2.xlsx", or ' +
     demo + ' for a one-minute tour. [Skip the welcome if the user is running the xle demo.]\n\n'

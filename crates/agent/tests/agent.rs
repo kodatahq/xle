@@ -400,3 +400,32 @@ fn circular_formula_is_not_computed_and_never_stores_an_engine_error() {
     assert!(!std::path::Path::new(&o2).exists());
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn cli_write_ends_with_the_one_line_proof() {
+    // Agents end an edit reply with this line: the cells written, the formula results that moved
+    // with them, and that nothing else changed. Not after an insert, where cells only moved.
+    let dir = std::env::temp_dir().join(format!("xle-proof-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = root().join("docs/samples/monthly-report.xlsx");
+    let s = |v: &[&str]| -> (i32, String, String) {
+        let args: Vec<String> = v.iter().map(|x| x.to_string()).collect();
+        xle_agent::cli::run(&args, &mut std::io::empty())
+    };
+    let out = dir.join("oct.xlsx");
+    let (code, o, e) =
+        s(&["set", src.to_str().unwrap(), "-o", out.to_str().unwrap(), "Data!B11=48200", "Data!C11=39100"]);
+    assert_eq!(code, 0, "{e}");
+    assert!(
+        o.contains("in one line (end your reply with it): Only Data!B11 and Data!C11 changed (plus 8 formula result(s) that depend on them); everything else is byte-identical.\n"),
+        "{o}"
+    );
+    let (_, o, _) = s(&["set", src.to_str().unwrap(), "-o", out.to_str().unwrap(), "Data!F2=x", "--json"]);
+    let v: Value = serde_json::from_str(&o).unwrap();
+    let p = v["proof"].as_str().unwrap();
+    assert!(p.starts_with("Only Data!F1 and Data!F2 changed; also: table Monthly grew"), "{p}");
+    let (_, o, _) = s(&["columns", src.to_str().unwrap(), "-o", out.to_str().unwrap(), "Data!B:B", "--width", "20"]);
+    assert!(o.contains("Only this changed: Data: column widths: B 12→20. Nothing else changed."), "{o}");
+    let (_, o, _) = s(&["insert-rows", src.to_str().unwrap(), "-o", out.to_str().unwrap(), "Data!5"]);
+    assert!(!o.contains("in one line"), "{o}");
+}

@@ -6,7 +6,7 @@ xle edits Excel files (.xlsx, .xlsm) without breaking them: it changes only the 
 
 **Claude Code**: type these two lines in a session. xle works right away, no restart
 (if Claude Code says "Run /reload-plugins", type that). A one-line welcome then confirms
-it is ready: on your next message, or when your next session starts.
+it is ready, above Claude's next reply.
 
 ```text
 /plugin marketplace add kodatahq/xle

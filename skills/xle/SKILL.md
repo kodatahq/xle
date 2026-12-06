@@ -10,6 +10,16 @@ libraries (openpyxl, exceljs, pandas) rewrite the whole file and silently drop w
 do not understand. xle changes only what you ask for and copies everything else
 unchanged. Use it whenever the file came from a person and must keep working in Excel.
 
+**Every edit, two rules:**
+
+1. Change only the cells the user asked for. If something else seems to need a change (a
+   report month or title, a label, a total, a formula you think is wrong), do not edit it:
+   ask, or suggest it in your reply.
+2. End your reply with the one-line check the write printed, word for word: the `in one
+   line` line of a CLI write, or the line `xlsx_save` gives, e.g. "Only Data!B11 and
+   Data!C11 changed (plus 8 formula result(s) that depend on them); everything else is
+   byte-identical."
+
 Two equivalent interfaces:
 
 - **MCP tools** (if the `xle` server is connected): `xlsx_open`, `xlsx_read_range`,
@@ -18,7 +28,9 @@ Two equivalent interfaces:
   freeze panes, merge/unmerge), `xlsx_rules` (validation, conditional formats), `xlsx_chart`, `xlsx_define_name`, `xlsx_note`, `xlsx_table`, `xlsx_link`, `xlsx_image`, `xlsx_rename_sheet`, `xlsx_delete_sheet`, `xlsx_features`, `xlsx_xml`,
   `xlsx_calc`, `xlsx_recalc`, `xlsx_find`, `xlsx_inspect` (audit, model map, check, errors, precedents,
   dependents, goal seek),
-  `xlsx_diff`, `xlsx_save`.
+  `xlsx_diff`, `xlsx_save`. Argument names (schemas may load late): `xlsx_open {path}`,
+  `xlsx_read_range {path, target}`, `xlsx_find {path, terms: ["…"]}`,
+  `xlsx_set_cells {path, edits: [{cell: "Sheet!B4", value}]}`, `xlsx_diff {path}`, `xlsx_save {path, out_path}`.
 - **CLI** `xle` (no network, no root). Add `--json` for machine-readable output, and
   `xle COMMAND --help` for one command. If `xle` is not on PATH (Codex), the plugin carries
   it: `bin/xle` in the plugin folder, two folders up from this SKILL.md (e.g.
@@ -52,7 +64,8 @@ Two equivalent interfaces:
    (`"lossless": true`). Structural changes print their own proof (see below).
    `xle diff ORIGINAL OUT` compares any two files.
 5. **Save** to a new path unless the user asked to overwrite (`-o OUT`; `--in-place` only on
-   request). Tell the user what changed, from the report.
+   request). Tell the user what changed, from the report, and end your reply with the one-line
+   check (rule 2 above).
 
 ## Which command
 
