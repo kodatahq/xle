@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/agent", "bindings/node", "bindings/python", "bindings/worker/wasm"]
+default-members = ["crates/core", "crates/agent"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+repository = "https://github.com/kodatahq/xle"
+
+[profile.release]
+lto = true
+codegen-units = 1

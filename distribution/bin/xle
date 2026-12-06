@@ -1,0 +1,5 @@
+#!/bin/sh
+# `xle` command-line tool from the xle plugin. Claude Code puts this folder on the Bash
+# tool's PATH; the launcher downloads the engine on first use.
+dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+exec node "$dir/launcher/xle.js" cli "$@"

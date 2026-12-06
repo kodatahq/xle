@@ -1,0 +1,7 @@
+// Test-only Wrangler config: gives the tests a local D1 database through getPlatformProxy.
+// Kept separate from site/wrangler.jsonc (the deployed Worker) so tests never touch its D1 ID.
+{
+  "name": "xle-early-access-test",
+  "compatibility_date": "2026-04-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "xle-early-access-test", "database_id": "00000000-0000-0000-0000-000000000000" }]
+}

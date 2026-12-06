@@ -1,0 +1,477 @@
+{
+ "runs": 3,
+ "files": {
+  "gov_fr_insee_unites_urbaines.xlsx": {
+   "xlsx-engine": {
+    "ok": true,
+    "ms": 6.1966670000000015,
+    "maxRssMB": 54.46875,
+    "samples": [
+     6,
+     6,
+     6
+    ]
+   },
+   "exceljs": {
+    "ok": true,
+    "ms": 1228.932417,
+    "maxRssMB": 697.109375,
+    "samples": [
+     1229,
+     1159,
+     1281
+    ]
+   },
+   "sheetjs": {
+    "ok": true,
+    "ms": 1071.330584,
+    "maxRssMB": 468.9375,
+    "samples": [
+     1071,
+     1100,
+     1005
+    ]
+   },
+   "hucre": {
+    "ok": false,
+    "ms": 526.837083,
+    "maxRssMB": 404.390625,
+    "error": "Cannot read properties of undefined (reading 'length')"
+   },
+   "modern-xlsx": {
+    "ok": true,
+    "ms": 729.541709,
+    "maxRssMB": 638.40625,
+    "samples": [
+     660,
+     730,
+     777
+    ]
+   },
+   "xlsx-populate": {
+    "ok": true,
+    "ms": 1606.5936669999999,
+    "maxRssMB": 787.890625,
+    "samples": [
+     1607,
+     1575,
+     1703
+    ]
+   },
+   "excelize": {
+    "ok": true,
+    "ms": 1255.337125,
+    "maxRssMB": 419.859375,
+    "samples": [
+     1292,
+     1208,
+     1255
+    ]
+   },
+   "openpyxl": {
+    "ok": false,
+    "ms": 226.14674997748807,
+    "maxRssMB": 40.640625,
+    "error": "ValueError: Unable to read workbook: could not read stylesheet from corpus/.cache/gov_fr_insee_unites_urbaines.xlsx.\nThis is most probably because the workbook source files contain some invalid XML.\nPlease see the exception for more details."
+   }
+  },
+  "gov_us_bls_qcew_large.xlsx": {
+   "xlsx-engine": {
+    "ok": true,
+    "ms": 451.65895800000004,
+    "maxRssMB": 168.015625,
+    "samples": [
+     452,
+     382,
+     473
+    ]
+   },
+   "exceljs": {
+    "ok": true,
+    "ms": 4614.475916,
+    "maxRssMB": 2166.015625,
+    "samples": [
+     5042,
+     4397,
+     4614
+    ]
+   },
+   "sheetjs": {
+    "ok": true,
+    "ms": 4274.140667000001,
+    "maxRssMB": 864.390625,
+    "samples": [
+     4274,
+     4161,
+     4420
+    ]
+   },
+   "hucre": {
+    "ok": true,
+    "ms": 1826.975084,
+    "maxRssMB": 767.734375,
+    "samples": [
+     1827,
+     1763,
+     1880
+    ]
+   },
+   "modern-xlsx": {
+    "ok": true,
+    "ms": 3388.0969170000003,
+    "maxRssMB": 1412.859375,
+    "samples": [
+     3388,
+     3510,
+     3112
+    ]
+   },
+   "xlsx-populate": {
+    "ok": true,
+    "ms": 4987.626334,
+    "maxRssMB": 2182.9375,
+    "samples": [
+     5035,
+     4988,
+     4799
+    ]
+   },
+   "excelize": {
+    "ok": true,
+    "ms": 14806.0395,
+    "maxRssMB": 1526.71875,
+    "samples": [
+     15458,
+     14806,
+     14620
+    ]
+   },
+   "openpyxl": {
+    "ok": true,
+    "ms": 8019.682457961608,
+    "maxRssMB": 628.453125,
+    "samples": [
+     7901,
+     8020,
+     8138
+    ]
+   }
+  },
+  "gov_us_census_cities_pop.xlsx": {
+   "xlsx-engine": {
+    "ok": true,
+    "ms": 40.427084,
+    "maxRssMB": 62.453125,
+    "samples": [
+     43,
+     40,
+     40
+    ]
+   },
+   "exceljs": {
+    "ok": true,
+    "ms": 523.899583,
+    "maxRssMB": 400.40625,
+    "samples": [
+     592,
+     524,
+     509
+    ]
+   },
+   "sheetjs": {
+    "ok": true,
+    "ms": 381.253,
+    "maxRssMB": 229.203125,
+    "samples": [
+     384,
+     381,
+     379
+    ]
+   },
+   "hucre": {
+    "ok": true,
+    "ms": 281.349041,
+    "maxRssMB": 245.953125,
+    "samples": [
+     289,
+     281,
+     281
+    ]
+   },
+   "modern-xlsx": {
+    "ok": true,
+    "ms": 262.468708,
+    "maxRssMB": 435.796875,
+    "samples": [
+     261,
+     262,
+     265
+    ]
+   },
+   "xlsx-populate": {
+    "ok": true,
+    "ms": 562.960042,
+    "maxRssMB": 396.140625,
+    "samples": [
+     577,
+     563,
+     558
+    ]
+   },
+   "excelize": {
+    "ok": true,
+    "ms": 1662.849209,
+    "maxRssMB": 446.625,
+    "samples": [
+     1663,
+     1675,
+     1645
+    ]
+   },
+   "openpyxl": {
+    "ok": true,
+    "ms": 739.484999969136,
+    "maxRssMB": 93.015625,
+    "samples": [
+     726,
+     762,
+     739
+    ]
+   }
+  },
+  "gov_us_eia_steo.xlsx": {
+   "xlsx-engine": {
+    "ok": true,
+    "ms": 2.3179169999999996,
+    "maxRssMB": 52.578125,
+    "samples": [
+     3,
+     2,
+     2
+    ]
+   },
+   "exceljs": {
+    "ok": true,
+    "ms": 730.47275,
+    "maxRssMB": 404.21875,
+    "samples": [
+     730,
+     733,
+     708
+    ]
+   },
+   "sheetjs": {
+    "ok": true,
+    "ms": 847.936833,
+    "maxRssMB": 359.03125,
+    "samples": [
+     846,
+     848,
+     892
+    ]
+   },
+   "hucre": {
+    "ok": false,
+    "ms": 235.133083,
+    "maxRssMB": 234.15625,
+    "error": "Cannot read properties of undefined (reading 'length')"
+   },
+   "modern-xlsx": {
+    "ok": true,
+    "ms": 282.970667,
+    "maxRssMB": 495.6875,
+    "samples": [
+     278,
+     283,
+     285
+    ]
+   },
+   "xlsx-populate": {
+    "ok": true,
+    "ms": 540.504417,
+    "maxRssMB": 324.09375,
+    "samples": [
+     541,
+     570,
+     524
+    ]
+   },
+   "excelize": {
+    "ok": true,
+    "ms": 334.614792,
+    "maxRssMB": 336.8125,
+    "samples": [
+     319,
+     359,
+     335
+    ]
+   },
+   "openpyxl": {
+    "ok": true,
+    "ms": 873.2856250135228,
+    "maxRssMB": 82.203125,
+    "samples": [
+     847,
+     873,
+     927
+    ]
+   }
+  },
+  "poi_lo_big_pivot.xlsx": {
+   "xlsx-engine": {
+    "ok": true,
+    "ms": 128.561125,
+    "maxRssMB": 91.734375,
+    "samples": [
+     130,
+     129,
+     127
+    ]
+   },
+   "exceljs": {
+    "ok": true,
+    "ms": 1913.3907920000001,
+    "maxRssMB": 1110.171875,
+    "samples": [
+     1852,
+     1913,
+     2071
+    ]
+   },
+   "sheetjs": {
+    "ok": true,
+    "ms": 1382.29775,
+    "maxRssMB": 565.75,
+    "samples": [
+     1377,
+     1393,
+     1382
+    ]
+   },
+   "hucre": {
+    "ok": true,
+    "ms": 660.298708,
+    "maxRssMB": 457.171875,
+    "samples": [
+     680,
+     654,
+     660
+    ]
+   },
+   "modern-xlsx": {
+    "ok": true,
+    "ms": 1246.15125,
+    "maxRssMB": 1189.203125,
+    "samples": [
+     1246,
+     1238,
+     1257
+    ]
+   },
+   "xlsx-populate": {
+    "ok": true,
+    "ms": 1881.005125,
+    "maxRssMB": 1123.953125,
+    "samples": [
+     1878,
+     1890,
+     1881
+    ]
+   },
+   "excelize": {
+    "ok": true,
+    "ms": 6372.818833,
+    "maxRssMB": 1117.609375,
+    "samples": [
+     6415,
+     6368,
+     6373
+    ]
+   },
+   "openpyxl": {
+    "ok": true,
+    "ms": 16254.418207972776,
+    "maxRssMB": 1458.84375,
+    "samples": [
+     16709,
+     16254,
+     16154
+    ]
+   }
+  },
+  "poi_lo_sparklines.xlsx": {
+   "xlsx-engine": {
+    "ok": true,
+    "ms": 2.161417,
+    "maxRssMB": 54.234375,
+    "samples": [
+     2,
+     2,
+     2
+    ]
+   },
+   "exceljs": {
+    "ok": true,
+    "ms": 168.183875,
+    "maxRssMB": 124.328125,
+    "samples": [
+     171,
+     168,
+     168
+    ]
+   },
+   "sheetjs": {
+    "ok": true,
+    "ms": 59.922875000000005,
+    "maxRssMB": 91.4375,
+    "samples": [
+     61,
+     60,
+     60
+    ]
+   },
+   "hucre": {
+    "ok": true,
+    "ms": 98.615792,
+    "maxRssMB": 103.734375,
+    "samples": [
+     98,
+     101,
+     99
+    ]
+   },
+   "modern-xlsx": {
+    "ok": false,
+    "ms": 44.611582999999996,
+    "maxRssMB": 135.75,
+    "error": "XML parse error: pageSetup @firstPageNumber: invalid value '-1'"
+   },
+   "xlsx-populate": {
+    "ok": true,
+    "ms": 43.964667,
+    "maxRssMB": 84.265625,
+    "samples": [
+     44,
+     43,
+     44
+    ]
+   },
+   "excelize": {
+    "ok": true,
+    "ms": 205.90187500000002,
+    "maxRssMB": 293.53125,
+    "samples": [
+     206,
+     205,
+     208
+    ]
+   },
+   "openpyxl": {
+    "ok": false,
+    "ms": 1.9344579777680337,
+    "maxRssMB": 29.40625,
+    "error": "TypeError: expected <class 'openpyxl.styles.fills.Fill'>"
+   }
+  }
+ }
+}

@@ -1,0 +1,236 @@
+# Per-PR / per-push CI. Public repo: GitHub-hosted macOS runners (free for public repos).
+# A private copy of this repo can use a self-hosted Mac instead (labels self-hosted, macOS,
+# xle-mac): the runner is picked from the repository's visibility, so a public repo never
+# runs PR code on a self-hosted machine. Jobs that need other OSes live in ci-cross-os.yml.
+# See docs/ci.md.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# One run per branch/PR: a new push cancels the old run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  guard:
+    name: No third-party mirror domains
+    # Never run fork PRs on a self-hosted runner (private repo only).
+    if: ${{ !github.event.repository.private || github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Toolchains (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: runner.environment == 'github-hosted'
+        uses: astral-sh/setup-uv@v6
+      - name: No cloudns mirror domains
+        # A GitHub mirror on a cloudns domain once leaked in from a search result.
+        # The pattern is written as cloudns[.]ch so this file does not match itself.
+        run: |
+          if git grep -n "cloudns[.]ch"; then
+            echo "::error::Found a cloudns mirror domain. Use the real host (github.com, raw.githubusercontent.com, ...)."
+            exit 1
+          fi
+
+  rust:
+    name: Rust core (fmt, clippy, test)
+    needs: guard
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # All jobs share one workspace on the runner; keep target/ and node_modules/
+          # between runs (the free build cache). Tracked files are still reset.
+          clean: false
+      - name: Toolchain
+        run: |
+          rustup component add rustfmt clippy
+          cargo --version; rustc --version
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test -p xle-core -p xle-agent
+      - name: Smoke test on fixtures
+        run: cargo run --release -p xle-core --example smoke -- tests/fixtures
+
+  docs:
+    name: Docs (consistency, every example runs)
+    needs: guard
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Toolchains (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: runner.environment == 'github-hosted'
+        uses: astral-sh/setup-uv@v6
+      - name: One description everywhere, every CLI command and MCP tool documented, links
+        run: node scripts/docs/check-docs.mjs
+      - name: Build the CLI
+        run: cargo build --release -p xle-agent
+      - name: Run every shell example in docs/ against the sample files
+        run: node scripts/docs/run-examples.mjs --xle target/release/xle
+
+  node:
+    name: Node binding + MCP server
+    needs: guard
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    defaults:
+      run:
+        working-directory: bindings/node
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Toolchains (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: runner.environment == 'github-hosted'
+        uses: astral-sh/setup-uv@v6
+      - name: Toolchain
+        run: node --version; npm --version; cargo --version
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm test
+      - name: MCP server
+        run: npm test
+        working-directory: bindings/mcp
+
+  worker:
+    name: Worker trial (wasm build, parity with native)
+    needs: guard
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Toolchains (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: runner.environment == 'github-hosted'
+        uses: astral-sh/setup-uv@v6
+      - name: Toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          command -v wasm-bindgen >/dev/null && wasm-bindgen --version | grep -q ' 0.2.130' \
+            || cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Native binding (the parity baseline)
+        working-directory: bindings/node
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Build the wasm engine
+        run: bindings/worker/build.sh
+      - name: wasm and native give the same results
+        run: node --test test/*.test.mjs
+        working-directory: bindings/worker
+
+  plugin-dist:
+    name: Public plugin (launcher, engine archive, smoke)
+    needs: guard
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Toolchains (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: runner.environment == 'github-hosted'
+        uses: astral-sh/setup-uv@v6
+      - name: Launcher tests
+        run: node --test scripts/dist/*.test.mjs
+      - name: Build this platform's engine archive, assemble the plugin, run one MCP edit
+        # Only the host platform here; the full cross-build is scripts/dist/publish.sh
+        # (workflow plugin-release.yml). "example/xle-plugin" is a placeholder: nothing is
+        # downloaded or published, the archive is passed with XLE_BUNDLE.
+        run: |
+          plat=$(node -p 'process.platform + "-" + process.arch')
+          scripts/dist/build-binaries.sh --only "$plat" --out target/dist/ci
+          node scripts/dist/sync-plugin.mjs --repo example/xle-plugin --release target/dist/ci --out target/dist/ci-plugin --partial
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          XLE_BUNDLE="$PWD/target/dist/ci/xle-$v-$plat.tar.gz" node target/dist/ci-plugin/scripts/smoke.mjs
+      - name: Plugin branch tree (engine shipped in engines/), one MCP edit
+        run: |
+          node scripts/dist/sync-plugin.mjs --branch --release target/dist/ci --out target/dist/ci-branch --partial
+          test -f target/dist/ci-branch/commands/demo.md
+          node target/dist/ci-branch/scripts/smoke.mjs
+
+  python:
+    name: Python binding
+    needs: guard
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Toolchains (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: runner.environment == 'github-hosted'
+        uses: astral-sh/setup-uv@v6
+      - name: Build and test
+        # uv provides Python 3.12 without sudo (python-build-standalone from github.com);
+        # maturin and pytest come from pypi.org.
+        run: |
+          uv venv --clear --seed --python 3.12 .venv
+          . .venv/bin/activate
+          uv pip install maturin pytest
+          cd bindings/python
+          maturin develop --release
+          pytest -q tests
+
+  site:
+    name: Landing site (numbers, build)
+    needs: guard
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Toolchains (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: runner.environment == 'github-hosted'
+        uses: astral-sh/setup-uv@v6
+      - run: node --version
+      - run: npm ci --no-audit --no-fund
+        env:
+          # The runner has Homebrew vips; without this, sharp (a wrangler dependency) builds from source and fails.
+          SHARP_IGNORE_GLOBAL_LIBVIPS: '1'
+      - name: Every number on the site still matches its source doc
+        run: npm run check-numbers
+      - name: README benchmark charts match the numbers
+        run: npm run check-charts
+      - run: npm run build
+      - name: Early-access function tests (local D1)
+        run: npm test

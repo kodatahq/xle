@@ -1,0 +1,1103 @@
+{
+ "tickmark": {
+  "tasks": 23,
+  "A": {
+   "n": 46,
+   "right": 0.6086956521739131,
+   "right_ok": 0.6086956521739131,
+   "partial": null,
+   "median_s": 26.0,
+   "cost": 0.09274593695652174,
+   "per_task": {
+    "02_01": [
+     true,
+     true
+    ],
+    "02_05": [
+     false,
+     false
+    ],
+    "04_04": [
+     false,
+     false
+    ],
+    "06_02": [
+     false,
+     false
+    ],
+    "06_04": [
+     true,
+     true
+    ],
+    "06_05": [
+     true,
+     true
+    ],
+    "06_12": [
+     false,
+     false
+    ],
+    "06_15": [
+     true,
+     true
+    ],
+    "06_18": [
+     true,
+     true
+    ],
+    "06_21": [
+     true,
+     true
+    ],
+    "06_23": [
+     true,
+     true
+    ],
+    "06_24": [
+     true,
+     true
+    ],
+    "08_01": [
+     false,
+     false
+    ],
+    "10_01": [
+     true,
+     true
+    ],
+    "11_02": [
+     false,
+     true
+    ],
+    "11_04": [
+     true,
+     true
+    ],
+    "14_02": [
+     true,
+     true
+    ],
+    "14_03": [
+     false,
+     false
+    ],
+    "14_04": [
+     false,
+     false
+    ],
+    "14_05": [
+     false,
+     false
+    ],
+    "14_07": [
+     true,
+     true
+    ],
+    "14_09": [
+     false,
+     true
+    ],
+    "16_04": [
+     true,
+     true
+    ]
+   }
+  },
+  "B_r3": {
+   "n": 46,
+   "right": 0.5217391304347826,
+   "right_ok": 0.5217391304347826,
+   "partial": null,
+   "median_s": 15.75,
+   "cost": 0.08507129565217392,
+   "per_task": {
+    "02_01": [
+     true,
+     true
+    ],
+    "02_05": [
+     false,
+     false
+    ],
+    "04_04": [
+     false,
+     false
+    ],
+    "06_02": [
+     false,
+     false
+    ],
+    "06_04": [
+     true,
+     true
+    ],
+    "06_05": [
+     true,
+     true
+    ],
+    "06_12": [
+     false,
+     false
+    ],
+    "06_15": [
+     true,
+     true
+    ],
+    "06_18": [
+     true,
+     true
+    ],
+    "06_21": [
+     true,
+     true
+    ],
+    "06_23": [
+     true,
+     true
+    ],
+    "06_24": [
+     true,
+     true
+    ],
+    "08_01": [
+     false,
+     false
+    ],
+    "10_01": [
+     true,
+     true
+    ],
+    "11_02": [
+     false,
+     false
+    ],
+    "11_04": [
+     false,
+     false
+    ],
+    "14_02": [
+     true,
+     true
+    ],
+    "14_03": [
+     false,
+     false
+    ],
+    "14_04": [
+     false,
+     false
+    ],
+    "14_05": [
+     false,
+     false
+    ],
+    "14_07": [
+     true,
+     true
+    ],
+    "14_09": [
+     false,
+     false
+    ],
+    "16_04": [
+     true,
+     true
+    ]
+   }
+  },
+  "B_r4": {
+   "n": 46,
+   "right": 0.6086956521739131,
+   "right_ok": 0.6086956521739131,
+   "partial": null,
+   "median_s": 12.25,
+   "cost": 0.07402087608695652,
+   "per_task": {
+    "02_01": [
+     true,
+     true
+    ],
+    "02_05": [
+     false,
+     false
+    ],
+    "04_04": [
+     true,
+     false
+    ],
+    "06_02": [
+     false,
+     false
+    ],
+    "06_04": [
+     true,
+     true
+    ],
+    "06_05": [
+     true,
+     true
+    ],
+    "06_12": [
+     false,
+     false
+    ],
+    "06_15": [
+     true,
+     true
+    ],
+    "06_18": [
+     true,
+     true
+    ],
+    "06_21": [
+     true,
+     true
+    ],
+    "06_23": [
+     true,
+     true
+    ],
+    "06_24": [
+     true,
+     false
+    ],
+    "08_01": [
+     false,
+     false
+    ],
+    "10_01": [
+     true,
+     true
+    ],
+    "11_02": [
+     true,
+     true
+    ],
+    "11_04": [
+     false,
+     true
+    ],
+    "14_02": [
+     true,
+     true
+    ],
+    "14_03": [
+     false,
+     false
+    ],
+    "14_04": [
+     false,
+     false
+    ],
+    "14_05": [
+     false,
+     false
+    ],
+    "14_07": [
+     true,
+     true
+    ],
+    "14_09": [
+     false,
+     true
+    ],
+    "16_04": [
+     true,
+     true
+    ]
+   }
+  },
+  "gap_r3_pts": -8.695652173913048,
+  "gap_r4_pts": 0.0
+ },
+ "ssb2": {
+  "tasks": 30,
+  "A": {
+   "n": 60,
+   "right": 0.23333333333333334,
+   "right_ok": 0.23333333333333334,
+   "partial": 0.6986483333333333,
+   "median_s": 67.19999999999999,
+   "cost": 0.36052528,
+   "per_task": {
+    "Debugging/07_02": [
+     false,
+     false
+    ],
+    "Debugging/07_03": [
+     false,
+     false
+    ],
+    "Debugging/07_04": [
+     false,
+     false
+    ],
+    "Debugging/07_07": [
+     false,
+     false
+    ],
+    "Debugging/07_09": [
+     false,
+     false
+    ],
+    "Debugging/07_10": [
+     false,
+     false
+    ],
+    "Debugging/08_01": [
+     false,
+     false
+    ],
+    "Debugging/08_05": [
+     false,
+     false
+    ],
+    "Debugging/08_06": [
+     false,
+     false
+    ],
+    "Debugging/08_08": [
+     false,
+     false
+    ],
+    "Financial_Model/02_02": [
+     true,
+     true
+    ],
+    "Financial_Model/02_04": [
+     true,
+     true
+    ],
+    "Financial_Model/02_05": [
+     true,
+     true
+    ],
+    "Financial_Model/06_02": [
+     false,
+     false
+    ],
+    "Financial_Model/06_03": [
+     false,
+     false
+    ],
+    "Financial_Model/16_01": [
+     true,
+     true
+    ],
+    "Financial_Model/16_02": [
+     true,
+     false
+    ],
+    "Financial_Model/16_05": [
+     false,
+     false
+    ],
+    "Financial_Model/18_03": [
+     false,
+     false
+    ],
+    "Financial_Model/18_05": [
+     false,
+     false
+    ],
+    "Template/01_07": [
+     false,
+     false
+    ],
+    "Template/06_17": [
+     true,
+     true
+    ],
+    "Template/06_19": [
+     false,
+     false
+    ],
+    "Template/06_20": [
+     false,
+     false
+    ],
+    "Template/06_25": [
+     false,
+     true
+    ],
+    "Template/07_02": [
+     false,
+     false
+    ],
+    "Template/08_02": [
+     false,
+     false
+    ],
+    "Template/12_01": [
+     true,
+     true
+    ],
+    "Template/13_01": [
+     false,
+     false
+    ],
+    "Template/16_09": [
+     false,
+     false
+    ]
+   }
+  },
+  "B_r3": {
+   "n": 60,
+   "right": 0.2,
+   "right_ok": 0.2,
+   "partial": 0.7430516666666667,
+   "median_s": 49.45,
+   "cost": 0.42764465166666665,
+   "per_task": {
+    "Debugging/07_02": [
+     false,
+     false
+    ],
+    "Debugging/07_03": [
+     false,
+     false
+    ],
+    "Debugging/07_04": [
+     false,
+     false
+    ],
+    "Debugging/07_07": [
+     false,
+     false
+    ],
+    "Debugging/07_09": [
+     false,
+     false
+    ],
+    "Debugging/07_10": [
+     false,
+     false
+    ],
+    "Debugging/08_01": [
+     false,
+     false
+    ],
+    "Debugging/08_05": [
+     false,
+     false
+    ],
+    "Debugging/08_06": [
+     false,
+     false
+    ],
+    "Debugging/08_08": [
+     false,
+     false
+    ],
+    "Financial_Model/02_02": [
+     true,
+     true
+    ],
+    "Financial_Model/02_04": [
+     true,
+     true
+    ],
+    "Financial_Model/02_05": [
+     true,
+     true
+    ],
+    "Financial_Model/06_02": [
+     false,
+     false
+    ],
+    "Financial_Model/06_03": [
+     false,
+     false
+    ],
+    "Financial_Model/16_01": [
+     true,
+     true
+    ],
+    "Financial_Model/16_02": [
+     false,
+     false
+    ],
+    "Financial_Model/16_05": [
+     false,
+     false
+    ],
+    "Financial_Model/18_03": [
+     false,
+     false
+    ],
+    "Financial_Model/18_05": [
+     false,
+     false
+    ],
+    "Template/01_07": [
+     false,
+     false
+    ],
+    "Template/06_17": [
+     true,
+     true
+    ],
+    "Template/06_19": [
+     false,
+     false
+    ],
+    "Template/06_20": [
+     false,
+     false
+    ],
+    "Template/06_25": [
+     false,
+     false
+    ],
+    "Template/07_02": [
+     false,
+     false
+    ],
+    "Template/08_02": [
+     false,
+     false
+    ],
+    "Template/12_01": [
+     true,
+     true
+    ],
+    "Template/13_01": [
+     false,
+     false
+    ],
+    "Template/16_09": [
+     false,
+     false
+    ]
+   }
+  },
+  "B_r4": {
+   "n": 60,
+   "right": 0.21666666666666667,
+   "right_ok": 0.21666666666666667,
+   "partial": 0.7025466666666667,
+   "median_s": 32.3,
+   "cost": 0.21795644333333333,
+   "per_task": {
+    "Debugging/07_02": [
+     false,
+     false
+    ],
+    "Debugging/07_03": [
+     false,
+     false
+    ],
+    "Debugging/07_04": [
+     false,
+     false
+    ],
+    "Debugging/07_07": [
+     false,
+     false
+    ],
+    "Debugging/07_09": [
+     false,
+     false
+    ],
+    "Debugging/07_10": [
+     false,
+     false
+    ],
+    "Debugging/08_01": [
+     false,
+     false
+    ],
+    "Debugging/08_05": [
+     false,
+     false
+    ],
+    "Debugging/08_06": [
+     false,
+     false
+    ],
+    "Debugging/08_08": [
+     false,
+     false
+    ],
+    "Financial_Model/02_02": [
+     true,
+     true
+    ],
+    "Financial_Model/02_04": [
+     true,
+     true
+    ],
+    "Financial_Model/02_05": [
+     true,
+     true
+    ],
+    "Financial_Model/06_02": [
+     false,
+     false
+    ],
+    "Financial_Model/06_03": [
+     false,
+     false
+    ],
+    "Financial_Model/16_01": [
+     true,
+     true
+    ],
+    "Financial_Model/16_02": [
+     false,
+     false
+    ],
+    "Financial_Model/16_05": [
+     false,
+     false
+    ],
+    "Financial_Model/18_03": [
+     false,
+     false
+    ],
+    "Financial_Model/18_05": [
+     false,
+     false
+    ],
+    "Template/01_07": [
+     false,
+     false
+    ],
+    "Template/06_17": [
+     true,
+     true
+    ],
+    "Template/06_19": [
+     false,
+     false
+    ],
+    "Template/06_20": [
+     false,
+     false
+    ],
+    "Template/06_25": [
+     true,
+     true
+    ],
+    "Template/07_02": [
+     false,
+     false
+    ],
+    "Template/08_02": [
+     false,
+     false
+    ],
+    "Template/12_01": [
+     true,
+     false
+    ],
+    "Template/13_01": [
+     false,
+     false
+    ],
+    "Template/16_09": [
+     false,
+     false
+    ]
+   }
+  },
+  "gap_r3_pts": -3.3333333333333326,
+  "gap_r4_pts": -1.6666666666666663
+ },
+ "ssbv": {
+  "tasks": 30,
+  "A": {
+   "n": 60,
+   "right": 0.8833333333333333,
+   "right_ok": 0.75,
+   "partial": null,
+   "median_s": 21.15,
+   "cost": 0.08463490833333333,
+   "per_task": {
+    "10747": [
+     true,
+     true
+    ],
+    "157-4": [
+     true,
+     true
+    ],
+    "18935": [
+     true,
+     true
+    ],
+    "203-15": [
+     false,
+     false
+    ],
+    "209-30": [
+     true,
+     true
+    ],
+    "31628": [
+     true,
+     true
+    ],
+    "32023": [
+     false,
+     false
+    ],
+    "359-21": [
+     true,
+     true
+    ],
+    "374-18": [
+     true,
+     true
+    ],
+    "39667": [
+     true,
+     true
+    ],
+    "414-20": [
+     true,
+     true
+    ],
+    "41691": [
+     true,
+     true
+    ],
+    "43213": [
+     true,
+     true
+    ],
+    "43657": [
+     true,
+     true
+    ],
+    "46121": [
+     false,
+     false
+    ],
+    "46167": [
+     true,
+     true
+    ],
+    "48588": [
+     false,
+     false
+    ],
+    "48643": [
+     false,
+     false
+    ],
+    "49857": [
+     true,
+     true
+    ],
+    "51-12": [
+     true,
+     true
+    ],
+    "51359": [
+     false,
+     false
+    ],
+    "52917": [
+     true,
+     true
+    ],
+    "53167": [
+     true,
+     true
+    ],
+    "56563": [
+     true,
+     true
+    ],
+    "58109": [
+     true,
+     true
+    ],
+    "5835": [
+     true,
+     true
+    ],
+    "59902": [
+     false,
+     false
+    ],
+    "73-45": [
+     true,
+     true
+    ],
+    "8942": [
+     true,
+     true
+    ],
+    "9111": [
+     false,
+     true
+    ]
+   }
+  },
+  "B_r3": {
+   "n": 60,
+   "right": 0.9166666666666666,
+   "right_ok": 0.9166666666666666,
+   "partial": null,
+   "median_s": 15.15,
+   "cost": 0.08477990833333333,
+   "per_task": {
+    "10747": [
+     true,
+     true
+    ],
+    "157-4": [
+     true,
+     true
+    ],
+    "18935": [
+     true,
+     true
+    ],
+    "203-15": [
+     true,
+     true
+    ],
+    "209-30": [
+     true,
+     true
+    ],
+    "31628": [
+     true,
+     true
+    ],
+    "32023": [
+     false,
+     false
+    ],
+    "359-21": [
+     true,
+     true
+    ],
+    "374-18": [
+     true,
+     true
+    ],
+    "39667": [
+     true,
+     true
+    ],
+    "414-20": [
+     true,
+     true
+    ],
+    "41691": [
+     true,
+     true
+    ],
+    "43213": [
+     true,
+     true
+    ],
+    "43657": [
+     true,
+     true
+    ],
+    "46121": [
+     true,
+     true
+    ],
+    "46167": [
+     true,
+     true
+    ],
+    "48588": [
+     true,
+     true
+    ],
+    "48643": [
+     false,
+     true
+    ],
+    "49857": [
+     true,
+     true
+    ],
+    "51-12": [
+     true,
+     true
+    ],
+    "51359": [
+     true,
+     true
+    ],
+    "52917": [
+     true,
+     true
+    ],
+    "53167": [
+     true,
+     true
+    ],
+    "56563": [
+     true,
+     true
+    ],
+    "58109": [
+     true,
+     true
+    ],
+    "5835": [
+     true,
+     true
+    ],
+    "59902": [
+     false,
+     false
+    ],
+    "73-45": [
+     true,
+     true
+    ],
+    "8942": [
+     true,
+     true
+    ],
+    "9111": [
+     true,
+     true
+    ]
+   }
+  },
+  "B_r4": {
+   "n": 60,
+   "right": 0.8833333333333333,
+   "right_ok": 0.8833333333333333,
+   "partial": null,
+   "median_s": 9.850000000000001,
+   "cost": 0.06368041333333334,
+   "per_task": {
+    "10747": [
+     true,
+     true
+    ],
+    "157-4": [
+     true,
+     true
+    ],
+    "18935": [
+     true,
+     true
+    ],
+    "203-15": [
+     true,
+     true
+    ],
+    "209-30": [
+     false,
+     true
+    ],
+    "31628": [
+     false,
+     true
+    ],
+    "32023": [
+     false,
+     false
+    ],
+    "359-21": [
+     true,
+     true
+    ],
+    "374-18": [
+     true,
+     true
+    ],
+    "39667": [
+     true,
+     true
+    ],
+    "414-20": [
+     true,
+     true
+    ],
+    "41691": [
+     true,
+     true
+    ],
+    "43213": [
+     true,
+     true
+    ],
+    "43657": [
+     true,
+     true
+    ],
+    "46121": [
+     true,
+     true
+    ],
+    "46167": [
+     true,
+     true
+    ],
+    "48588": [
+     true,
+     true
+    ],
+    "48643": [
+     true,
+     false
+    ],
+    "49857": [
+     true,
+     true
+    ],
+    "51-12": [
+     true,
+     true
+    ],
+    "51359": [
+     true,
+     true
+    ],
+    "52917": [
+     true,
+     true
+    ],
+    "53167": [
+     true,
+     true
+    ],
+    "56563": [
+     true,
+     true
+    ],
+    "58109": [
+     true,
+     true
+    ],
+    "5835": [
+     true,
+     true
+    ],
+    "59902": [
+     false,
+     false
+    ],
+    "73-45": [
+     true,
+     true
+    ],
+    "8942": [
+     true,
+     true
+    ],
+    "9111": [
+     true,
+     true
+    ]
+   }
+  },
+  "gap_r3_pts": 16.666666666666664,
+  "gap_r4_pts": 13.33333333333333
+ }
+}

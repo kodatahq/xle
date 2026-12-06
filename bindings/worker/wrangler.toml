@@ -1,0 +1,21 @@
+# Private feasibility trial. Not linked from the site; every route needs the
+# XLE_TOKEN secret (`wrangler secret put XLE_TOKEN`).
+name = "xle-hosted-trial"
+main = "src/index.js"
+# Cloudflare account: set CLOUDFLARE_ACCOUNT_ID in the environment (not kept in the repo).
+compatibility_date = "2025-11-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+# bindings/mcp/tools.js reads and writes files through node:fs; here that is
+# an in-memory table that lives for one request.
+[alias]
+"node:fs" = "./src/memfs.js"
+
+# No request logs, traces or logpush: requests carry workbook contents.
+[observability]
+enabled = false
+
+[vars]
+MAX_FILE_BYTES = "52428800"

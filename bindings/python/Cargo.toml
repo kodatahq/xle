@@ -1,0 +1,15 @@
+[package]
+name = "xle-python"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "xle"
+crate-type = ["cdylib"]
+
+[dependencies]
+engine = { package = "xle-core", path = "../../crates/core" }
+agent = { package = "xle-agent", path = "../../crates/agent" }
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }

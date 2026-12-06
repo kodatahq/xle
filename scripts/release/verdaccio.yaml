@@ -1,0 +1,21 @@
+# Throwaway localhost registry for the release dry run: our packages resolve only from here
+# (never proxied to npmjs.org), everything else is proxied. Nothing leaves the CI runner.
+storage: ./storage
+auth:
+  htpasswd:
+    file: ./htpasswd
+    max_users: -1
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+packages:
+  '@xlehq/*':
+    access: $all
+    publish: $all
+  'xle':
+    access: $all
+    publish: $all
+  '**':
+    access: $all
+    proxy: npmjs
+log: { type: stdout, format: pretty, level: warn }

@@ -1,0 +1,118 @@
+{
+ "_doc": "Manual failure categories for the Sonnet baseline (results/ssbvo-sonnet), docs/ssb-v1-official.md. noise=true: the miss is the benchmark or its LibreOffice pipeline, not the agent.",
+ "checker": {
+  "label": "Checker cannot pass it (malformed answer_position)",
+  "noise": true,
+  "tasks": {
+   "130-9": "sheet name contains commas; answer_position is split on ','",
+   "283-32": "whole-column range A:G: int('') crash",
+   "45944": "spaces after the commas: ' G11:G13' is not a cell",
+   "49300": "leading non-breaking space before the sheet name"
+  }
+ },
+ "golden_recalc": {
+  "label": "Golden broken by upstream's LibreOffice recalc step",
+  "noise": true,
+  "tasks": {
+   "42354": "golden #VALUE! after recalc",
+   "46646": "golden #VALUE! after recalc",
+   "48257": "golden #VALUE! after recalc",
+   "49667": "golden value changed by recalc",
+   "50250": "golden value changed by recalc",
+   "59734": "golden value changed by recalc",
+   "59902": "golden value changed by recalc"
+  }
+ },
+ "cached": {
+  "label": "Tool: xle stored a wrong cached value (passes after a forced recalc)",
+  "noise": false,
+  "tasks": {
+   "12307": "",
+   "17111": "",
+   "41969": "",
+   "48365": "SUMPRODUCT(SUMIFS(...,criteria range)) computed as 0",
+   "50952": "",
+   "51262": "",
+   "55976": ""
+  }
+ },
+ "lo_eval": {
+  "label": "LibreOffice evaluates differently from Excel (locale, Excel-365 functions)",
+  "noise": true,
+  "tasks": {
+   "9448": "DATEVALUE(\"1 \"&month&\" 2000\") is locale-dependent (likely LibreOffice-only)",
+   "54590": "#NAME? in LibreOffice for a SUMIFS on cells holding #N/A",
+   "33157": "VALUE(\"16/01/2009\") fails under LibreOffice's locale; golden K values are LibreOffice artifacts"
+  }
+ },
+ "ambiguity": {
+  "label": "Task ambiguity or golden quirk",
+  "noise": true,
+  "tasks": {
+   "395-36": "answer sheet MyResult does not exist in the input",
+   "44389": "golden ',,,,,,,,,MMX,,,,' contradicts 'commas without spaces'",
+   "45300": "golden keeps a trailing space",
+   "45738": "instruction says '-', golden has 0",
+   "469-9": "debit/credit sign convention",
+   "50486": "instruction says 'Chep', golden 'CHEP'",
+   "51680": "golden keeps the untrimmed header 'Green '",
+   "524-31": "golden expects #N/A for unmatched rows",
+   "534-26": "'earlier than the current month' depends on today's date",
+   "56786": "golden is #N/A throughout",
+   "80-42": "data already consolidated in the input; golden appends it again",
+   "50193": "golden answer range is empty",
+   "146-49": "which word of a pair goes in column G",
+   "43657": "count cells highlighted green: colour is not data",
+   "39903": "golden #VALUE! in C2"
+  }
+ },
+ "format": {
+  "label": "Formatting / type mismatch (blank vs 0, text vs number, date-formatted cell)",
+  "noise": false,
+  "tasks": {
+   "177-6": "0 where golden is blank",
+   "409-45": "numbers typed into date-formatted cells",
+   "48983": "blank where golden is 0",
+   "49036": "number with % format vs text '66.67% WIN RATE'",
+   "54667": "blank where golden is 0:00",
+   "55427": "#N/A where golden is blank",
+   "56915": "blank where golden is 0",
+   "58949": "'N/A' where golden is blank"
+  }
+ },
+ "tool_gap": {
+  "label": "Tool gap",
+  "noise": false,
+  "tasks": {
+   "118-50": "needs a script over 5000 words; no interpreter in arm B, the agent stopped",
+   "38703": "no unmerge command",
+   "496-34": "no unmerge command",
+   "35742": "array formula LibreOffice reads as #VALUE! (plain <f>)",
+   "45896": "TEXTJOIN(UNIQUE(IF(...))) stored as a plain formula: #VALUE!",
+   "50768": "TEXTJOIN(IF(...)) stored as a plain formula: #VALUE!"
+  }
+ },
+ "logic": {
+  "label": "Wrong logic",
+  "noise": false,
+  "tasks": {
+   "170-13": "",
+   "192-22": "added a misspelt keyword variant",
+   "22-47": "sort order",
+   "3002": "Single/Multiple rule",
+   "38074": "",
+   "382-10": "left a formula cell that should be cleared",
+   "38985": "",
+   "43436": "",
+   "44017": "",
+   "486-17": "edge rows",
+   "50631": "WORKDAY off by one",
+   "52305": "time-of-day boundary",
+   "54925": "INDEX/SMALL row offset",
+   "57232": "sums duplicates instead of the first match",
+   "59129": "off by one",
+   "59358": "matched the wrong columns",
+   "57590": "DATEVALUE on a cell that is not month text; shipped although the evaluator said #VALUE!"
+  }
+ }
+}

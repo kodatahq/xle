@@ -1,0 +1,15 @@
+/target
+node_modules/
+*.node
+bindings/node/native.js
+bindings/node/native.d.ts
+__pycache__/
+*.so
+.venv/
+bench/out/
+bench/node_modules/
+corpus/.cache/
+bench/agent/.cache/
+bench/agent/.cache
+bench/agent/results/*/
+bench/agent/results/*.log

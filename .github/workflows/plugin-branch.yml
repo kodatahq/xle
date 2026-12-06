@@ -1,0 +1,51 @@
+# Keeps the plugin up to date: on each push to main that changes the engine or the plugin
+# files, rebuilds the prebuilt engine for all five platforms on macOS (Linux and Windows
+# cross-compiled with cargo-zigbuild) and force-pushes the `plugin` branch of this repo
+# (scripts/dist/publish-branch.sh). The marketplace on main installs the plugin from that
+# branch. No release, no registry.
+name: Plugin branch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/core/**"
+      - "crates/agent/**"
+      - "bindings/node/**"
+      - "bindings/mcp/*.js"
+      - "bindings/mcp/package.json"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "skills/xle/**"
+      - "commands/**"
+      - "distribution/**"
+      - "scripts/dist/**"
+      - "docs/samples/**"
+      - "LICENSE"
+      - ".github/workflows/plugin-branch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the plugin branch
+
+concurrency:
+  group: plugin-branch
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - if: runner.environment == 'github-hosted'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cross-compile toolchain
+        run: |
+          command -v zig || brew install zig
+          command -v cargo-zigbuild || cargo install cargo-zigbuild --locked
+      - name: Build, assemble, smoke test, push the plugin branch
+        run: scripts/dist/publish-branch.sh --yes

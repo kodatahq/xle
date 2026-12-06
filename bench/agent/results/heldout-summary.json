@@ -1,0 +1,194 @@
+{
+ "ssbv": {
+  "A": [
+   {
+    "n": 300,
+    "pass": 258,
+    "outputs": 300,
+    "clean": 232,
+    "wall_median": 21.15,
+    "wall_mean": 29.691666666666666,
+    "wall_max": 370.7,
+    "cost_mean": 0.08345802533333334,
+    "denials": 0,
+    "no_output": 0,
+    "builds": [
+     "None"
+    ]
+   },
+   {
+    "n": 300,
+    "pass": 260,
+    "outputs": 300,
+    "clean": 233,
+    "wall_median": 21.25,
+    "wall_mean": 24.630666666666666,
+    "wall_max": 163.0,
+    "cost_mean": 0.08115187466666667,
+    "denials": 0,
+    "no_output": 0,
+    "builds": [
+     "None"
+    ]
+   },
+   {
+    "n": 300,
+    "pass": 256,
+    "outputs": 300,
+    "clean": 230,
+    "wall_median": 21.1,
+    "wall_mean": 27.856666666666666,
+    "wall_max": 431.2,
+    "cost_mean": 0.08094413266666667,
+    "denials": 1,
+    "no_output": 0,
+    "builds": [
+     "None"
+    ]
+   }
+  ],
+  "B": [
+   {
+    "n": 300,
+    "pass": 255,
+    "outputs": 299,
+    "clean": 295,
+    "wall_median": 19.95,
+    "wall_mean": 26.53,
+    "wall_max": 560.7,
+    "cost_mean": 0.11590977833333334,
+    "denials": 75,
+    "no_output": 1,
+    "builds": [
+     "60af109"
+    ]
+   },
+   {
+    "n": 300,
+    "pass": 257,
+    "outputs": 300,
+    "clean": 297,
+    "wall_median": 18.85,
+    "wall_mean": 25.761333333333333,
+    "wall_max": 508.5,
+    "cost_mean": 0.11443472833333333,
+    "denials": 64,
+    "no_output": 0,
+    "builds": [
+     "60af109"
+    ]
+   },
+   {
+    "n": 300,
+    "pass": 255,
+    "outputs": 300,
+    "clean": 296,
+    "wall_median": 18.75,
+    "wall_mean": 25.204666666666668,
+    "wall_max": 350.2,
+    "cost_mean": 0.11225920766666667,
+    "denials": 63,
+    "no_output": 0,
+    "builds": [
+     "60af109"
+    ]
+   }
+  ]
+ },
+ "tickmark": {
+  "A": [
+   {
+    "n": 12,
+    "pass": 5,
+    "outputs": 12,
+    "clean": 11,
+    "wall_median": 27.8,
+    "wall_mean": 29.516666666666666,
+    "wall_max": 43.1,
+    "cost_mean": 0.09630525833333334,
+    "denials": 0,
+    "no_output": 0,
+    "builds": [
+     "None"
+    ]
+   },
+   {
+    "n": 12,
+    "pass": 5,
+    "outputs": 12,
+    "clean": 11,
+    "wall_median": 28.25,
+    "wall_mean": 29.4,
+    "wall_max": 41.3,
+    "cost_mean": 0.09159630833333333,
+    "denials": 0,
+    "no_output": 0,
+    "builds": [
+     "None"
+    ]
+   },
+   {
+    "n": 12,
+    "pass": 5,
+    "outputs": 12,
+    "clean": 12,
+    "wall_median": 28.0,
+    "wall_mean": 30.016666666666666,
+    "wall_max": 39.6,
+    "cost_mean": 0.099995475,
+    "denials": 0,
+    "no_output": 0,
+    "builds": [
+     "None"
+    ]
+   }
+  ],
+  "B": [
+   {
+    "n": 12,
+    "pass": 5,
+    "outputs": 12,
+    "clean": 12,
+    "wall_median": 22.049999999999997,
+    "wall_mean": 24.775,
+    "wall_max": 44.7,
+    "cost_mean": 0.12282453333333333,
+    "denials": 0,
+    "no_output": 0,
+    "builds": [
+     "60af109"
+    ]
+   },
+   {
+    "n": 12,
+    "pass": 5,
+    "outputs": 12,
+    "clean": 12,
+    "wall_median": 22.9,
+    "wall_mean": 25.15833333333333,
+    "wall_max": 41.5,
+    "cost_mean": 0.12777916666666667,
+    "denials": 0,
+    "no_output": 0,
+    "builds": [
+     "60af109"
+    ]
+   },
+   {
+    "n": 12,
+    "pass": 5,
+    "outputs": 12,
+    "clean": 12,
+    "wall_median": 22.9,
+    "wall_mean": 25.575,
+    "wall_max": 48.4,
+    "cost_mean": 0.1245559,
+    "denials": 2,
+    "no_output": 0,
+    "builds": [
+     "60af109"
+    ]
+   }
+  ]
+ }
+}

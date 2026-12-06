@@ -1,0 +1,151 @@
+{
+  "_comment": "A real Claude Code run, recorded 2026-12-06 with: claude -p \"<prompt>\" --model sonnet --setting-sources \"\" --plugin-dir <xle plugin at f62e9fb> --output-format stream-json, in an empty folder holding docs/samples/monthly-report.xlsx. Tool calls, results and replies are verbatim; only the folder path is shortened to /tmp/xle-demo. docs/assets/agent-demo.mjs replays it for agent-demo.tape.",
+  "prompt": "Add October to monthly-report.xlsx: revenue 48,200, costs 39,100. Show me what changed.",
+  "model": "sonnet",
+  "claude_code": "2.1.333",
+  "xle": "0.1.0+f62e9fb",
+  "duration_ms": 17200,
+  "num_turns": 12,
+  "events": [
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_open",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx"
+      },
+      "result": "monthly-report.xlsx: 2 sheets, 1 tables, 1 charts, 1 names\n- Summary (A1:B8, 7 rows, 6 formulas, 1 charts)\n  header row 1: A=Report month | B=September 2026\n- Data (A1:E13, 13 rows, 24 formulas, 1 cond formats, 1 validations)\n  table Monthly A1:E13 (12 data rows): Month | Revenue | Costs | Profit | Margin\nnames: ReportMonth=Summary!$B$1\n",
+      "error": false
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_read_range",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx",
+        "range": "Data!A1:E13"
+      },
+      "result": "Data!A1:E13\n| | A | B | C | D | E |\n|---|---|---|---|---|---|\n| 1 | Month | Revenue | Costs | Profit | Margin |\n| 2 | 2026-01-01 | 41200 | 33900 | 7300 | 0.177184466019417 |\n| 3 | 2026-02-01 | 39800 | 33100 | 6700 | 0.168341708542714 |\n| 4 | 2026-03-01 | 44100 | 35800 | 8300 | 0.188208616780045 |\n| 5 | 2026-04-01 | 45900 | 36200 | 9700 | 0.211328976034858 |\n| 6 | 2026-05-01 | 47300 | 37900 | 9400 | 0.198731501057082 |\n| 7 | 2026-06-01 | 46100 | 37400 | 8700 | 0.188720173535792 |\n| 8 | 2026-07-01 | 43800 | 36800 | 7000 | 0.159817351598174 |\n| 9 | 2026-08-01 | 42500 | 35900 | 6600 | 0.155294117647059 |\n| 10 | 2026-09-01 | 46900 | 37600 | 9300 | 0.198294243070362 |\n| 11 | 2026-10-01 |  |  |  |  |\n| 12 | 2026-11-01 |  |  |  |  |\n| 13 | 2026-12-01 |  |  |  |  |\n",
+      "error": false
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_read_range",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx",
+        "range": "Summary!A1:B8"
+      },
+      "result": "Summary!A1:B8\n| | A | B |\n|---|---|---|\n| 1 | Report month | September 2026 |\n| 2 |  |  |\n| 3 | Revenue, year to date | 397600 |\n| 4 | Costs, year to date | 324600 |\n| 5 | Profit, year to date | 73000 |\n| 6 | Margin | 0.183601609657948 |\n| 7 | Months reported | 9 |\n| 8 | Average monthly revenue | 44177.7777777778 |\n",
+      "error": false
+    },
+    {
+      "kind": "say",
+      "text": "Row 11 is the October row, already in place. I'll check whether its Profit and Margin formulas exist."
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_find",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx",
+        "query": "=",
+        "range": "Data!D10:E12"
+      },
+      "result": "error: find needs at least one search term\n\nThis tool's input schema was not in your prompt when you called it. The input schema is: {\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Workbook path.\"},\"terms\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Every term must appear in the row, e.g. [\\\"France\\\", \\\"GDP (current US$)\\\"].\"},\"sheet\":{\"type\":\"string\"},\"max_rows\":{\"type\":\"integer\",\"description\":\"Rows to show (default 30).\"},\"format\":{\"type\":\"string\",\"enum\":[\"text\",\"json\"]}},\"required\":[\"path\",\"terms\"]}\nIf your input does not match this schema, correct it and call the tool again. If it matches, the error above has another cause. If the corrected call fails the same way, call ToolSearch with query \"select:mcp__plugin_xle_xle__xlsx_find\" to load the tool, then call it again.",
+      "error": true
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_read_range",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx",
+        "range": "Summary!B1:B8",
+        "formulas": true
+      },
+      "result": "Summary!B1:B8\n| | B |\n|---|---|\n| 1 | September 2026 |\n| 2 |  |\n| 3 | =SUM(Monthly[Revenue]) → 397600 |\n| 4 | =SUM(Monthly[Costs]) → 324600 |\n| 5 | =B3-B4 → 73000 |\n| 6 | =IF(B3=0,0,B5/B3) → 0.183601609657948 |\n| 7 | =COUNT(Monthly[Revenue]) → 9 |\n| 8 | =IF(B7=0,0,B3/B7) → 44177.7777777778 |\n",
+      "error": false
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_read_range",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx",
+        "range": "Data!D10:E12",
+        "formulas": true
+      },
+      "result": "Data!D10:E12\n| | D | E |\n|---|---|---|\n| 10 | =IF(B10=\"\",\"\",B10-C10) → 9300 | =IF(B10=\"\",\"\",D10/B10) → 0.198294243070362 |\n| 11 | =IF(B11=\"\",\"\",B11-C11) → (not calculated yet) | =IF(B11=\"\",\"\",D11/B11) → (not calculated yet) |\n| 12 | =IF(B12=\"\",\"\",B12-C12) → (not calculated yet) | =IF(B12=\"\",\"\",D12/B12) → (not calculated yet) |\n",
+      "error": false
+    },
+    {
+      "kind": "say",
+      "text": "Formulas are already in place, so I only need to enter the two inputs. I'll also update the Summary's report month label."
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_set_cells",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx",
+        "cells": "{\"Data!B11\":48200,\"Data!C11\":39100,\"Summary!B1\":\"October 2026\"}"
+      },
+      "result": "error: edits must be a non-empty array\n\nThis tool's input schema was not in your prompt when you called it. The input schema is: {\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Workbook path.\"},\"edits\":{\"type\":\"array\",\"description\":\"Edits applied in order.\",\"items\":{\"type\":\"object\",\"properties\":{\"cell\":{\"type\":\"string\",\"description\":\"Target cell or range (see target forms).\"},\"sheet\":{\"type\":\"string\",\"description\":\"Sheet for a bare A1 cell. Default: the top-level `sheet`, else the first sheet.\"},\"value\":{\"description\":\"New value (see value types). Use null to clear.\"},\"formula\":{\"type\":\"string\",\"description\":\"Formula to write instead of a value, with or without the leading \\\"=\\\".\"},\"style\":{\"type\":\"object\",\"description\":\"Optional formatting for the cells written: {\\\"like\\\": \\\"above\\\" | \\\"left\\\" | \\\"Sheet!B5\\\" (start from that cell's style), \\\"number_format\\\": \\\"0.00%\\\", \\\"bold\\\": true, \\\"italic\\\": false, \\\"fill\\\": \\\"yellow\\\" | \\\"#FFFF00\\\" | \\\"none\\\", \\\"color\\\": \\\"red\\\"}. New style records are appended; existing formats never change.\"}},\"required\":[\"cell\"]}},\"sheet\":{\"type\":\"string\",\"description\":\"Default sheet for edits without one.\"},\"extend_tables\":{\"type\":\"boolean\",\"description\":\"Default true: values written next to a table grow it, as Excel does (AutoCorrect \\\"Include new rows and columns in table\\\"). false keeps every table as it is.\"}},\"required\":[\"path\",\"edits\"]}\nIf your input does not match this schema, correct it and call the tool again. If it matches, the error above has another cause. If the corrected call fails the same way, call ToolSearch with query \"select:mcp__plugin_xle_xle__xlsx_set_cells\" to load the tool, then call it again.",
+      "error": true
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_set_cells",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx",
+        "edits": [
+          {
+            "cell": "Data!B11",
+            "value": 48200
+          },
+          {
+            "cell": "Data!C11",
+            "value": 39100
+          },
+          {
+            "cell": "Summary!B1",
+            "value": "October 2026"
+          }
+        ]
+      },
+      "result": "set 3 cell(s)\n  Data!B11: (empty) → 48200\n  Data!C11: (empty) → 39100\n  Summary!B1: \"September 2026\" → \"October 2026\"\n\nformula results stored: 8 cached value(s) written\n(3 unsaved edit(s) in memory; xlsx_save writes them, xlsx_diff shows them)",
+      "error": false
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_diff",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx"
+      },
+      "result": "11 cell(s) changed in Data, Summary. 14 of 16 parts byte-identical (same compressed bytes). In edited sheets, everything except the listed cells is byte-identical. Nothing else changed.\n  Summary!B1: \"September 2026\" → \"October 2026\"\n  Summary!B3: =SUM(Monthly[Revenue]) (cached 397600) → =SUM(Monthly[Revenue]) (cached 445800)\n  Summary!B4: =SUM(Monthly[Costs]) (cached 324600) → =SUM(Monthly[Costs]) (cached 363700)\n  Summary!B5: =B3-B4 (cached 73000) → =B3-B4 (cached 82100)\n  Summary!B6: =IF(B3=0,0,B5/B3) (cached 0.1836016096579477) → =IF(B3=0,0,B5/B3) (cached 0.1841633019291162)\n  Summary!B7: =COUNT(Monthly[Revenue]) (cached 9) → =COUNT(Monthly[Revenue]) (cached 10)\n  Summary!B8: =IF(B7=0,0,B3/B7) (cached 44177.77777777778) → =IF(B7=0,0,B3/B7) (cached 44580)\n  Data!B11: (empty) → 48200\n  Data!C11: (empty) → 39100\n  Data!D11: =IF(B11=\"\",\"\",B11-C11) (cached \"\") → =IF(B11=\"\",\"\",B11-C11) (cached 9100)\n  Data!E11: =IF(B11=\"\",\"\",D11/B11) (cached \"\") → =IF(B11=\"\",\"\",D11/B11) (cached 0.1887966804979253)\n",
+      "error": false
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_save",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx",
+        "output": "/tmp/xle-demo/monthly-report.xlsx"
+      },
+      "result": "error: out_path is required: where to write the edited workbook. Pass a new file name to keep the original (e.g. report.edited.xlsx), or the same path as `path` to overwrite it.\n\nThis tool's input schema was not in your prompt when you called it. The input schema is: {\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Workbook path (as opened).\"},\"out_path\":{\"type\":\"string\",\"description\":\"Where to write. Use a new name to keep the original untouched, or the same path to overwrite it. Optional only for a workbook made with xlsx_create that is not on disk yet (it is saved at `path`).\"}},\"required\":[\"path\"]}\nIf your input does not match this schema, correct it and call the tool again. If it matches, the error above has another cause. If the corrected call fails the same way, call ToolSearch with query \"select:mcp__plugin_xle_xle__xlsx_save\" to load the tool, then call it again.",
+      "error": true
+    },
+    {
+      "kind": "say",
+      "text": "The user asked me to add October to this file, so I'll save over it."
+    },
+    {
+      "kind": "tool",
+      "name": "mcp__plugin_xle_xle__xlsx_save",
+      "input": {
+        "path": "/tmp/xle-demo/monthly-report.xlsx",
+        "out_path": "/tmp/xle-demo/monthly-report.xlsx"
+      },
+      "result": "wrote /tmp/xle-demo/monthly-report.xlsx (9325 bytes)\ncheck: 11 cell(s) changed in Data, Summary. 14 of 16 parts byte-identical (same compressed bytes). In edited sheets, everything except the listed cells is byte-identical. Nothing else changed.\n(saved: no unsaved edits now; xlsx_diff on this path still compares with the file as first opened)",
+      "error": false
+    },
+    {
+      "kind": "say",
+      "text": "I added October to `monthly-report.xlsx` and saved the file. It changed 11 cells, and nothing else in the workbook changed. The charts, table, conditional format and validation are untouched.\n\n**Data sheet, October row (row 11)**\n\n| Cell | Before | After |\n|---|---|---|\n| Revenue (B11) | empty | 48,200 |\n| Costs (C11) | empty | 39,100 |\n| Profit (D11), formula | blank | 9,100 |\n| Margin (E11), formula | blank | 18.9% |\n\n**Summary sheet**\n\n| Cell | Before | After |\n|---|---|---|\n| Report month (B1) | September 2026 | October 2026 |\n| Revenue, year to date | 397,600 | 445,800 |\n| Costs, year to date | 324,600 | 363,700 |\n| Profit, year to date | 73,000 | 82,100 |\n| Margin | 18.36% | 18.42% |\n| Months reported | 9 | 10 |\n| Average monthly revenue | 44,177.78 | 44,580 |\n\n- **Formulas:** I only entered revenue and costs. The Profit and Margin formulas were already in row 11, and the Summary totals pick up the new row automatically.\n- **Report month label:** I also changed B1 on the Summary sheet to \"October 2026\", which you didn't ask for. If you'd rather keep September there, change it back.\n- **Best margin:** October's 18.9% margin is below April (21.1%) and May (19.9%). It is slightly below September (19.8%)."
+    }
+  ]
+}
