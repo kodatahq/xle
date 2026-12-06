@@ -1,0 +1,13 @@
+[package]
+name = "engprobe"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+ironcalc = "0.9.1"
+ironcalc_base = "0.9.1"
+formualizer-workbook = "0.16.0"
+formualizer-common = "4.3.0"
+serde_json = "1"
+xle-core = { path = "../../crates/core" }
+[profile.release]
+debug = false

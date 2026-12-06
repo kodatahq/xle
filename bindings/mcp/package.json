@@ -1,0 +1,18 @@
+{
+  "name": "@xlehq/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP server (stdio) for lossless Excel edits by AI agents: summary, read_range, set_cells, fill_template, diff, save.",
+  "license": "AGPL-3.0-only",
+  "main": "server.js",
+  "bin": { "xle-mcp": "server.js" },
+  "files": ["server.js", "tools.js", "README.md"],
+  "dependencies": {
+    "@xlehq/node": "0.1.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">= 18" },
+  "keywords": ["mcp", "excel", "xlsx", "agent", "lossless"]
+}

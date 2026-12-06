@@ -1,0 +1,34 @@
+{
+  "name": "@xlehq/node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lossless round-trip XLSX editing for Node.js (Rust core), plus the `xle` CLI.",
+  "license": "AGPL-3.0-only",
+  "repository": { "type": "git", "url": "git+https://github.com/kodatahq/xle.git", "directory": "bindings/node" },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": ["index.js", "index.d.ts", "native.js", "native.d.ts", "*.node", "bin/"],
+  "bin": { "xle": "bin/xle.js" },
+  "napi": {
+    "binaryName": "xle",
+    "targets": [
+      "x86_64-unknown-linux-gnu",
+      "aarch64-unknown-linux-gnu",
+      "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-musl",
+      "aarch64-apple-darwin",
+      "x86_64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "scripts": {
+    "build": "napi build --platform --release --js native.js --dts native.d.ts",
+    "build:debug": "napi build --platform --js native.js --dts native.d.ts",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "3.11.1"
+  },
+  "keywords": ["excel", "xlsx", "lossless", "agent", "napi-rs"],
+  "engines": { "node": ">= 18" }
+}

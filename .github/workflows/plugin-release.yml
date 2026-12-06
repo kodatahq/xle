@@ -1,0 +1,57 @@
+# Builds the prebuilt engine for every platform on macOS (macOS natively; Linux
+# and Windows cross-compiled with cargo-zigbuild), assembles the PUBLIC plugin repo tree,
+# and smoke-tests it. With `publish` it also creates the GitHub Release on the public repo
+# and pushes the plugin files there (scripts/dist/publish.sh). Manual only.
+#
+# Publishing needs the secret DIST_REPO_TOKEN: a fine-grained token with "Contents: read
+# and write" on the public repo only. Without `publish`, nothing leaves the runner.
+name: Plugin release
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Public plugin repo (owner/name), e.g. kodatahq/xle-plugin"
+        required: true
+        type: string
+      publish:
+        description: "Create the release and push the plugin files to that repo"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Cross-compile toolchain
+        run: |
+          command -v zig || brew install zig
+          command -v cargo-zigbuild || cargo install cargo-zigbuild --locked
+          zig version; cargo zigbuild --version
+      - name: Build, assemble, smoke test (dry run)
+        run: scripts/dist/publish.sh --repo "${{ inputs.repo }}"
+      - name: Keep the archives and plugin tree on the run
+        # Artifact storage counts against the account's billing; not needed to publish.
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: xle-plugin-dist
+          path: |
+            target/dist/v*/
+            target/dist/plugin/
+          retention-days: 7
+      - name: Publish
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+        run: scripts/dist/publish.sh --repo "${{ inputs.repo }}" --skip-build --yes

@@ -1,0 +1,12 @@
+// Local development only (`npm run dev:worker`): the same Worker as wrangler.jsonc, plus a local
+// D1 database for the DB binding (stored in .wrangler/, never deployed). Keep in step with
+// wrangler.jsonc. No routes here, so nothing from this file can reach xle.mrpt.dev.
+{
+  "name": "xlsx-engine-local",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-04-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "xle-early-access-local", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+}

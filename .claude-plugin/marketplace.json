@@ -1,0 +1,20 @@
+{
+  "name": "xle",
+  "description": "xle edits Excel files (.xlsx, .xlsm) without breaking them: it changes only the cells you ask for, keeps charts, pivot tables, macros and formatting exactly as they were, and shows you what changed.",
+  "owner": {
+    "name": "kodatahq"
+  },
+  "plugins": [
+    {
+      "name": "xle",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/kodatahq/xle.git",
+        "ref": "plugin"
+      },
+      "description": "xle edits Excel files (.xlsx, .xlsm) without breaking them: it changes only the cells you ask for, keeps charts, pivot tables, macros and formatting exactly as they were, and shows you what changed. Try /xle:demo.",
+      "repository": "https://github.com/kodatahq/xle",
+      "homepage": "https://github.com/kodatahq/xle"
+    }
+  ]
+}

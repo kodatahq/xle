@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 362" width="720" height="362" role="img" aria-labelledby="agents-t agents-d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="agents-t">Agent tasks done right without damaging the file, per tool</title>
+<desc id="agents-d">xle: 84% right and undamaged, 85% right; Python + openpyxl: 68% right and undamaged, 86% right; excel-mcp-server (negokaz): 66% right and undamaged, 68% right; excel-mcp-server (haris-musa): 53% right and undamaged, 81% right; Node + exceljs: 16% right and undamaged, 68% right.</desc>
+<text x="0" y="22" font-size="19" font-weight="700" fill="#0b1211">Agent tasks done right without damaging the file</text>
+<text x="0" y="46" font-size="14" fill="#5b6664">300 hidden SpreadsheetBench Verified tasks, Claude Sonnet, same prompt, one tool per run</text>
+<circle cx="6" cy="73" r="6" fill="#0b1211"/>
+<text x="18" y="78" font-size="13.5" fill="#5b6664">right answer and file undamaged</text>
+<circle cx="252" cy="73" r="5" fill="none" stroke="#0b1211" stroke-width="1.6"/>
+<text x="264" y="78" font-size="13.5" fill="#5b6664">right answer, damage not counted</text>
+<line x1="244" y1="104" x2="244" y2="304" stroke="#e1e6e4" stroke-width="1"/>
+<text x="244" y="322" text-anchor="middle" font-size="12" fill="#7c8785">0%</text>
+<line x1="347" y1="104" x2="347" y2="304" stroke="#e1e6e4" stroke-width="1"/>
+<text x="347" y="322" text-anchor="middle" font-size="12" fill="#7c8785">25%</text>
+<line x1="450" y1="104" x2="450" y2="304" stroke="#e1e6e4" stroke-width="1"/>
+<text x="450" y="322" text-anchor="middle" font-size="12" fill="#7c8785">50%</text>
+<line x1="553" y1="104" x2="553" y2="304" stroke="#e1e6e4" stroke-width="1"/>
+<text x="553" y="322" text-anchor="middle" font-size="12" fill="#7c8785">75%</text>
+<line x1="656" y1="104" x2="656" y2="304" stroke="#e1e6e4" stroke-width="1"/>
+<text x="656" y="322" text-anchor="middle" font-size="12" fill="#7c8785">100%</text>
+<text x="0" y="129" font-size="15" fill="#0b1211" font-weight="700">xle</text>
+<line x1="590.0799999999999" y1="124" x2="594.2" y2="124" stroke="#0f766e" stroke-width="3" stroke-opacity="0.45"/>
+<circle cx="594.2" cy="124" r="5.5" fill="none" stroke="#0f766e" stroke-width="2"/>
+<circle cx="590.0799999999999" cy="124" r="7" fill="#0f766e"/>
+<text x="720" y="129" text-anchor="end" font-size="15" font-variant-numeric="tabular-nums" fill="#0f766e" font-weight="700">84%</text>
+<text x="0" y="169" font-size="15" fill="#5b6664">Python + openpyxl</text>
+<line x1="524.1600000000001" y1="164" x2="598.3199999999999" y2="164" stroke="#a3aeac" stroke-width="3" stroke-opacity="0.45"/>
+<circle cx="598.3199999999999" cy="164" r="5.5" fill="none" stroke="#a3aeac" stroke-width="2"/>
+<circle cx="524.1600000000001" cy="164" r="7" fill="#a3aeac"/>
+<text x="720" y="169" text-anchor="end" font-size="15" font-variant-numeric="tabular-nums" fill="#5b6664">68%</text>
+<text x="0" y="209" font-size="15" fill="#5b6664">excel-mcp-server (negokaz)</text>
+<line x1="515.9200000000001" y1="204" x2="524.1600000000001" y2="204" stroke="#a3aeac" stroke-width="3" stroke-opacity="0.45"/>
+<circle cx="524.1600000000001" cy="204" r="5.5" fill="none" stroke="#a3aeac" stroke-width="2"/>
+<circle cx="515.9200000000001" cy="204" r="7" fill="#a3aeac"/>
+<text x="720" y="209" text-anchor="end" font-size="15" font-variant-numeric="tabular-nums" fill="#5b6664">66%</text>
+<text x="0" y="249" font-size="15" fill="#5b6664">excel-mcp-server (haris-musa)</text>
+<line x1="462.36" y1="244" x2="577.72" y2="244" stroke="#a3aeac" stroke-width="3" stroke-opacity="0.45"/>
+<circle cx="577.72" cy="244" r="5.5" fill="none" stroke="#a3aeac" stroke-width="2"/>
+<circle cx="462.36" cy="244" r="7" fill="#a3aeac"/>
+<text x="720" y="249" text-anchor="end" font-size="15" font-variant-numeric="tabular-nums" fill="#5b6664">53%</text>
+<text x="0" y="289" font-size="15" fill="#5b6664">Node + exceljs</text>
+<line x1="309.92" y1="284" x2="524.1600000000001" y2="284" stroke="#a3aeac" stroke-width="3" stroke-opacity="0.45"/>
+<circle cx="524.1600000000001" cy="284" r="5.5" fill="none" stroke="#a3aeac" stroke-width="2"/>
+<circle cx="309.92" cy="284" r="7" fill="#a3aeac"/>
+<text x="720" y="289" text-anchor="end" font-size="15" font-variant-numeric="tabular-nums" fill="#5b6664">16%</text>
+<text x="0" y="354" font-size="12.5" fill="#7c8785">Source: docs/agent-eval-arms.md · 1 run per tool, Dec 1–2, 2026 · xle main 60af109 · n = 300 tasks per tool</text>
+</svg>

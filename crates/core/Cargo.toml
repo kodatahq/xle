@@ -1,0 +1,13 @@
+[package]
+name = "xle-core"
+description = "Lossless round-trip XLSX editing: change cells, keep everything else byte-for-byte."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
+thiserror = "2"
+memchr = "2"

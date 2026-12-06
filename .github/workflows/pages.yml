@@ -1,0 +1,51 @@
+name: Deploy site to GitHub Pages
+
+# DISABLED BY DEFAULT. This workflow only runs when someone starts it by hand
+# (Actions tab > "Deploy site to GitHub Pages" > Run workflow), and it also needs
+# GitHub Pages to be turned on in the repo settings (Source: GitHub Actions).
+# Pages is NOT enabled for this repo: the site is served by Cloudflare (site/README.md).
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "publish" to deploy the site publicly'
+        required: true
+        default: ''
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ inputs.confirm == 'publish' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run check-numbers
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

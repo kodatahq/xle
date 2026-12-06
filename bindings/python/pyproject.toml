@@ -1,0 +1,31 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "xle"
+version = "0.1.0"
+description = "Lossless round-trip XLSX editing (Rust core), with the `xle` CLI for agents."
+license = { text = "AGPL-3.0-only" }
+requires-python = ">=3.9"
+readme = "README.md"
+keywords = ["excel", "xlsx", "lossless", "agent", "mcp"]
+classifiers = [
+    "License :: OSI Approved :: GNU Affero General Public License v3",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Topic :: Office/Business :: Financial :: Spreadsheet",
+]
+
+[project.urls]
+Repository = "https://github.com/kodatahq/xle"
+
+[project.scripts]
+# The package and the command share the name, so `uvx xle summary FILE` works.
+xle = "xle:cli"
+
+[tool.maturin]
+features = ["pyo3/extension-module"]

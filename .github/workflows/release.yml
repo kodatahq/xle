@@ -1,0 +1,440 @@
+# Builds every installable artifact, installs each one in clean jobs on each OS, and only
+# then (explicit flag + main) publishes.
+#
+# MANUAL ONLY (workflow_dispatch), on GitHub-hosted runners: the account's hosted minutes
+# are exhausted, so this will not run until billing allows it. It used to dry-run on every
+# PR touching packaging files; that trigger is off. See docs/ci.md.
+#
+# - workflow_dispatch with defaults: dry run. Build, pack, install-test. Never publishes.
+#   Artifacts are kept on the run for 7 days.
+#     github_release=true  -> GitHub release DRAFT with the standalone `xle` binaries
+#     publish=true         -> npm (NPM_TOKEN secret) + PyPI (trusted publishing), main only
+#   Both default to false. See docs/RELEASING.md.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to npm and PyPI (irreversible). Only honoured on main."
+        type: boolean
+        default: false
+      github_release:
+        description: "Create a GitHub release DRAFT with the standalone xle binaries."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  FIXTURE: tests/fixtures/WithChartSheet.xlsx
+  MATURIN_VERSION: "1.9.6"
+
+jobs:
+  # ---------------------------------------------------------------------------------------
+  # Build: napi addon (.node), standalone `xle`, Python wheel, per platform.
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.host }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # glibc builds use napi-rs' prebuilt gcc cross toolchain (glibc 2.17) and manylinux2014.
+          - name: linux-x64-gnu
+            host: ubuntu-latest
+            rust_targets: x86_64-unknown-linux-gnu
+            napi_targets: x86_64-unknown-linux-gnu
+            napi_flags: --use-napi-cross
+            wheel_target: x86_64
+            manylinux: "2014"
+            sdist: true
+          - name: linux-arm64-gnu
+            host: ubuntu-latest
+            rust_targets: aarch64-unknown-linux-gnu
+            napi_targets: aarch64-unknown-linux-gnu
+            napi_flags: --use-napi-cross
+            wheel_target: aarch64
+            manylinux: "2014"
+          # musl builds cross-compile with zig. The standalone `xle` for Linux is the fully
+          # static musl binary, so it runs on any distribution.
+          - name: linux-x64-musl
+            host: ubuntu-latest
+            rust_targets: x86_64-unknown-linux-musl
+            napi_targets: x86_64-unknown-linux-musl
+            napi_flags: -x
+            zig: true
+            xle_targets: x86_64-unknown-linux-musl
+            wheel_target: x86_64
+            manylinux: musllinux_1_2
+          - name: linux-arm64-musl
+            host: ubuntu-latest
+            rust_targets: aarch64-unknown-linux-musl
+            napi_targets: aarch64-unknown-linux-musl
+            napi_flags: -x
+            zig: true
+            xle_targets: aarch64-unknown-linux-musl
+            wheel_target: aarch64
+            manylinux: musllinux_1_2
+          # One macOS job builds both architectures (arm64 cross-compiled on the Intel runner;
+          # arm64 runners had long queues). The install tests run on each native arch.
+          - name: macos
+            host: macos-15-intel
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            napi_targets: aarch64-apple-darwin x86_64-apple-darwin
+            xle_targets: aarch64-apple-darwin x86_64-apple-darwin
+            wheel_targets: aarch64-apple-darwin x86_64-apple-darwin
+          - name: windows-x64
+            host: windows-latest
+            rust_targets: x86_64-pc-windows-msvc
+            napi_targets: x86_64-pc-windows-msvc
+            xle_targets: x86_64-pc-windows-msvc
+            wheel_targets: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: matrix.zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.14.1
+      - if: matrix.zig
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-zigbuild
+
+      - name: Node addon
+        shell: bash
+        working-directory: bindings/node
+        run: |
+          npm ci --no-audit --no-fund
+          for t in ${{ matrix.napi_targets }}; do
+            npx napi build --platform --release --js native.js --dts native.d.ts --target "$t" ${{ matrix.napi_flags }}
+          done
+          mkdir -p ../../dist/napi
+          cp *.node ../../dist/napi/
+          if [ "${{ matrix.name }}" = linux-x64-gnu ]; then cp native.js native.d.ts ../../dist/napi/; fi
+          ls -l ../../dist/napi
+
+      # Before the wheel: the containerized wheel build leaves dist/ owned by root.
+      - name: Python sdist
+        if: matrix.sdist
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: bindings/python
+          maturin-version: v${{ env.MATURIN_VERSION }}
+          command: sdist
+          args: --out dist
+      - name: Python wheel (manylinux / musllinux)
+        if: runner.os == 'Linux'
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: bindings/python
+          maturin-version: v${{ env.MATURIN_VERSION }}
+          target: ${{ matrix.wheel_target }}
+          manylinux: ${{ matrix.manylinux }}
+          # Separate target dir: the build runs as root in a container.
+          args: --release --out dist --target-dir ../../target-wheel
+      - name: Python wheel (macOS / Windows)
+        if: runner.os != 'Linux'
+        shell: bash
+        working-directory: bindings/python
+        run: |
+          python -m pip install "maturin==$MATURIN_VERSION"
+          for t in ${{ matrix.wheel_targets }}; do
+            maturin build --release --target "$t" --out dist
+          done
+      - name: Collect wheels
+        shell: bash
+        run: |
+          mkdir -p dist/wheels
+          cp bindings/python/dist/* dist/wheels/
+          ls -l dist/wheels
+
+      - name: Standalone xle
+        if: matrix.xle_targets
+        shell: bash
+        env:
+          # No VC++ runtime dependency for the Windows binary.
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          exe=""; [ "$RUNNER_OS" = Windows ] && exe=.exe
+          mkdir -p dist/xle
+          for t in ${{ matrix.xle_targets }}; do
+            if [ "${{ matrix.zig }}" = true ]; then
+              cargo zigbuild --release --locked -p xle-agent --bin xle --target "$t"
+            else
+              cargo build --release --locked -p xle-agent --bin xle --target "$t"
+            fi
+            name="xle-$version-$t"
+            mkdir -p "stage/$name"
+            cp "target/$t/release/xle$exe" LICENSE "stage/$name/"
+            if [ "$RUNNER_OS" = Windows ]; then
+              (cd stage && 7z a -tzip "../dist/xle/$name.zip" "$name" >/dev/null)
+            else
+              tar -C stage -czf "dist/xle/$name.tar.gz" "$name"
+            fi
+          done
+          ls -l dist/xle
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: napi-${{ matrix.name }}
+          path: dist/napi/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.name }}
+          path: dist/wheels/
+          retention-days: 7
+      - if: matrix.xle_targets
+        uses: actions/upload-artifact@v4
+        with:
+          name: xle-${{ matrix.name }}
+          path: dist/xle/
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------------------
+  # Pack the npm packages (per-platform + root + mcp + xle launcher); build the sdist from source.
+  package:
+    name: Pack npm + check sdist
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: napi-*
+          merge-multiple: true
+          path: addons
+      - name: Stage and pack (no publish)
+        run: |
+          (cd bindings/node && npm ci --no-audit --no-fund)
+          node scripts/release/stage-npm.mjs --addons addons --out dist/npm
+          ls -l dist/npm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-tarballs
+          path: dist/npm/
+          retention-days: 7
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheels-linux-x64-gnu
+          path: wheels
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: sdist builds and runs
+        run: |
+          python -m venv /tmp/sdist && . /tmp/sdist/bin/activate
+          pip install --no-binary xle wheels/xle-*.tar.gz
+          xle summary "$FIXTURE"
+
+  # ---------------------------------------------------------------------------------------
+  # Install every artifact in a clean job per OS, with the Rust toolchain removed first.
+  test:
+    name: Install test ${{ matrix.os }}
+    needs: [build, package]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            npm_platform: darwin-arm64
+            xle_target: aarch64-apple-darwin
+          - os: macos-15-intel
+            npm_platform: darwin-x64
+            xle_target: x86_64-apple-darwin
+          - os: ubuntu-latest
+            npm_platform: linux-x64-gnu
+            musl_platform: linux-x64-musl
+            xle_target: x86_64-unknown-linux-musl
+            registry_smoke: true
+          - os: ubuntu-24.04-arm
+            npm_platform: linux-arm64-gnu
+            musl_platform: linux-arm64-musl
+            xle_target: aarch64-unknown-linux-musl
+          - os: windows-latest
+            npm_platform: win32-x64-msvc
+            xle_target: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove the Rust toolchain
+        run: |
+          rm -rf "$HOME/.cargo" "$HOME/.rustup"
+          # Some images ship more (e.g. Homebrew rustup on macOS arm64): delete what is left on PATH.
+          for tool in cargo rustc rustup; do
+            for _ in 1 2 3; do p=$(command -v "$tool" || true); [ -z "$p" ] && break; echo "removing $p"; rm -f "$p" 2>/dev/null || sudo rm -f "$p"; hash -r; done
+          done
+          if command -v cargo || command -v rustc; then echo "a Rust toolchain is still on PATH"; exit 1; fi
+          echo "no cargo, no rustc"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-tarballs
+          path: art/npm
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: art/wheels
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: xle-*
+          merge-multiple: true
+          path: art/xle
+
+      - name: npm install from tarballs, npx xle, npx @xlehq/mcp
+        run: |
+          mkdir app && cd app && npm init -y >/dev/null
+          npm install --no-audit --no-fund \
+            ../art/npm/xlehq-node-${{ matrix.npm_platform }}-*.tgz \
+            ../art/npm/xlehq-node-[0-9]*.tgz \
+            ../art/npm/xlehq-mcp-*.tgz \
+            ../art/npm/xle-*.tgz
+          npx --no-install xle summary "../$FIXTURE"
+          node -e "const xe=require('@xlehq/node'),fs=require('fs');const wb=xe.open(fs.readFileSync(process.argv[1]));console.log('node API ok:',wb.sheetNames.length,'sheets')" "../$FIXTURE"
+          node ../scripts/release/mcp-smoke.mjs "../$FIXTURE" -- npx --no-install @xlehq/mcp
+
+      - name: pip install from wheel, xle; uvx xle
+        run: |
+          python -m venv venv
+          bin=venv/bin; [ "$RUNNER_OS" = Windows ] && bin=venv/Scripts
+          "$bin/python" -m pip install -q --no-index --only-binary :all: --find-links art/wheels xle
+          "$bin/python" -m pip list 2>/dev/null | grep -i xlsx
+          "$bin/xle" summary "$FIXTURE"
+          "$bin/python" -c "import xle,sys; wb=xle.open(open(sys.argv[1],'rb').read()); print('python API ok:', len(wb.sheet_names), 'sheets')" "$FIXTURE"
+          uvx --no-index --find-links art/wheels xle summary "$FIXTURE" | head -3
+
+      - name: Standalone xle binary
+        run: |
+          mkdir xlebin && cd xlebin
+          f=$(ls ../art/xle/xle-*-${{ matrix.xle_target }}.*)
+          case "$f" in *.zip) unzip -q "$f" ;; *) tar xzf "$f" ;; esac
+          ./xle-*/xle summary "../$FIXTURE"
+
+      - name: musl (Alpine) and version floors (Node 18, Python 3.9) in containers
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD:/w" -e FIXTURE -e P=${{ matrix.musl_platform }} node:20-alpine sh -euc '
+            mkdir /app && cd /app && npm init -y >/dev/null
+            npm install --no-audit --no-fund /w/art/npm/xlehq-node-$P-*.tgz /w/art/npm/xlehq-node-[0-9]*.tgz /w/art/npm/xlehq-mcp-*.tgz /w/art/npm/xle-*.tgz
+            npx --no-install xle summary /w/$FIXTURE | head -2
+            node /w/scripts/release/mcp-smoke.mjs /w/$FIXTURE -- npx --no-install @xlehq/mcp | head -2'
+          docker run --rm -v "$PWD:/w" -e FIXTURE python:3.12-alpine sh -euc '
+            pip install -q --root-user-action=ignore --no-index --only-binary :all: --find-links /w/art/wheels xle
+            xle summary /w/$FIXTURE | head -2'
+          docker run --rm -v "$PWD:/w" -e FIXTURE alpine:3.20 sh -euc '
+            /w/xlebin/xle-*/xle summary /w/$FIXTURE | head -2'
+          docker run --rm -v "$PWD:/w" -e FIXTURE -e P=${{ matrix.npm_platform }} node:18-bullseye-slim sh -euc '
+            mkdir /app && cd /app && npm init -y >/dev/null
+            npm install --no-audit --no-fund /w/art/npm/xlehq-node-$P-*.tgz /w/art/npm/xlehq-node-[0-9]*.tgz /w/art/npm/xlehq-mcp-*.tgz
+            node /w/scripts/release/mcp-smoke.mjs /w/$FIXTURE -- npx --no-install @xlehq/mcp | head -2'
+          docker run --rm -v "$PWD:/w" -e FIXTURE python:3.9-slim-bullseye sh -euc '
+            pip install -q --root-user-action=ignore --no-index --only-binary :all: --find-links /w/art/wheels xle
+            xle summary /w/$FIXTURE | head -2'
+
+      - name: Real `npx -y` from an empty dir (throwaway localhost registry)
+        if: matrix.registry_smoke
+        run: scripts/release/npx-registry-smoke.sh art/npm "$FIXTURE"
+
+  # ---------------------------------------------------------------------------------------
+  # Manual only. Draft = visible to repo collaborators only, until someone publishes it by hand.
+  github-release:
+    name: GitHub release draft (xle binaries)
+    if: github.event_name == 'workflow_dispatch' && inputs.github_release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: xle-*
+          merge-multiple: true
+          path: art
+      - name: Create or update the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          (cd art && sha256sum xle-* > SHA256SUMS)
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" art/* --clobber
+          else
+            gh release create "$tag" art/* --draft --target "$GITHUB_SHA" --title "xle $version" \
+              --notes "Standalone \`xle\` binaries (no runtime needed). Linux builds are static (musl). Checksums in SHA256SUMS."
+          fi
+
+  publish-npm:
+    name: Publish to npm
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-tarballs
+          path: npm
+      - name: npm publish (platform packages first)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          for t in npm/xlehq-node-*-*.tgz npm/xlehq-node-[0-9]*.tgz npm/xlehq-mcp-*.tgz npm/xle-*.tgz; do
+            npm publish "$t" --access public
+          done
+
+  publish-pypi:
+    name: Publish to PyPI
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

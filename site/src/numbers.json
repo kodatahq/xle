@@ -1,0 +1,84 @@
+{
+  "_comment": "Every number shown on the site lives here, next to the repo doc it comes from and a quote from that doc. `npm run check-numbers` fails if a quote is no longer in its doc.",
+  "hidden": {
+    "label": "Hidden test tasks",
+    "detail": "SpreadsheetBench Verified held-out split: 300 tasks nobody tuned on. Claude Sonnet, same prompt in both arms, 3 repeats, median shown.",
+    "rightUndamaged": { "xle": 84, "usual": 68 },
+    "correct": { "xle": 85.0, "usual": 86.0 },
+    "clean": { "xle": 99, "usual": 77 },
+    "medianSeconds": { "xle": 18.9, "usual": 21.1 },
+    "costPerTask": { "xle": 0.114, "usual": 0.082 },
+    "tickmark": { "xle": 5, "usual": 5, "of": 12 },
+    "rightButDamagedEveryRepeat": 40,
+    "sheetProtectionRemoved": { "xle": 0, "usual": 9 },
+    "runs": 1872
+  },
+  "practice": {
+    "label": "Practice tasks",
+    "detail": "Dev split, the tasks we built and tuned on: 31 SpreadsheetBench Verified tasks whose answer must be a live formula. 2 runs per arm.",
+    "haikuXle": 89,
+    "sonnetUsual": 63,
+    "opusUsual": 70,
+    "haikuXleSsbv": 78,
+    "sonnetUsualSsbv": 75
+  },
+  "tools": {
+    "label": "Hidden test tasks, 1 repeat per tool",
+    "detail": "SpreadsheetBench Verified held-out (300 tasks), Claude Sonnet, each tool sandboxed the same way.",
+    "tasks": 300,
+    "source": "Source: docs/agent-eval-arms.md · 1 run per tool, Dec 1–2, 2026 · xle main 60af109 · n = 300 tasks per tool",
+    "rows": [
+      { "id": "B", "label": "xle", "name": "xle + skill", "kind": "CLI + skill (this repo)", "rightUndamaged": 84, "correct": 85, "undamaged": 99, "median": 20, "turns": 5.5, "ours": true },
+      { "id": "A", "label": "Python + openpyxl", "name": "Python + openpyxl", "kind": "Claude's usual way", "rightUndamaged": 68, "correct": 86, "undamaged": 77, "median": 21, "turns": 4.2 },
+      { "id": "D", "label": "excel-mcp-server (negokaz)", "name": "negokaz/excel-mcp-server", "kind": "MCP server, 6 tools", "rightUndamaged": 66, "correct": 68, "undamaged": 96, "median": 22, "turns": 8.2 },
+      { "id": "C", "label": "excel-mcp-server (haris-musa)", "name": "haris-musa/excel-mcp-server", "kind": "MCP server, 46 tools", "rightUndamaged": 53, "correct": 81, "undamaged": 64, "median": 18, "turns": 9.7 },
+      { "id": "E", "label": "Node + exceljs", "name": "Node + exceljs", "kind": "Library", "rightUndamaged": 16, "correct": 68, "undamaged": 21, "median": 12, "turns": 3.5 }
+    ]
+  },
+  "library": {
+    "files": 30,
+    "date": "2026-11-30",
+    "source": "Source: bench/RESULTS.md · run of 2026-11-30 · n = 30 files per library",
+    "intact": [
+      { "name": "xle", "label": "xle", "n": 30, "ours": true },
+      { "name": "excelize", "label": "excelize-wasm 0.1.4", "n": 29 },
+      { "name": "modern-xlsx", "label": "modern-xlsx 1.3.0", "n": 21 },
+      { "name": "xlsx-populate", "label": "xlsx-populate 1.21.0", "n": 11 },
+      { "name": "openpyxl", "label": "openpyxl 3.1.5", "n": 4 },
+      { "name": "exceljs", "label": "exceljs 4.4.0", "n": 2 },
+      { "name": "hucre", "label": "hucre 1.3.0", "n": 2 },
+      { "name": "SheetJS CE", "label": "SheetJS CE 0.20.3", "n": 0 }
+    ],
+    "byteIdenticalMedian": 90
+  },
+  "evidence": [
+    { "file": "docs/benchmark-results.md", "quote": "SpreadsheetBench: **correct and clean** | 203 (198–203) = 68% | **251 (251–254) = 84%**" },
+    { "file": "docs/benchmark-results.md", "quote": "SpreadsheetBench Verified (300) | **258 (256–260) = 86.0%** | 255 (255–257) = 85.0% | 232 (230–233) of 300 = 77% | **296 (295–297) of 300 = 99%** | 21.1 s (21.1–21.2) | **18.9 s (18.8–19.9)**" },
+    { "file": "docs/benchmark-results.md", "quote": "$0.114 per SpreadsheetBench task against $0.082" },
+    { "file": "docs/benchmark-results.md", "quote": "Tickmark hard cases (12) | 5 (5–5) | 5 (5–5)" },
+    { "file": "docs/benchmark-results.md", "quote": "In 40 of 300 held-out tasks, A got the answer right in all 3 repeats and left the file damaged each time." },
+    { "file": "docs/benchmark-results.md", "quote": "| **Sheet protection removed** | 9 | 0 |" },
+    { "file": "docs/benchmark-results.md", "quote": "3 repeats × 2 arms × 312 tasks = **1,872 agent runs**" },
+    { "file": "docs/benchmark-results.md", "quote": "B is about 40% more per task at list price" },
+    { "file": "docs/agent-eval.md", "quote": "Haiku B is right and undamaged 89% of the time, against 63% for Sonnet A and 70% for Opus A (on its 10-task sample). On SSB Verified, Haiku B scores 78% against Sonnet A's 75%." },
+    { "file": "docs/agent-eval.md", "quote": "Tickmark Sonnet B stays at 12/23 in every round" },
+    { "file": "bench/agent/results/r3-gap.md", "quote": "| ssbvf | haiku | 31×2/2 | 87% → 89% | 55% → 89% (**+34 pts**)" },
+    { "file": "bench/agent/results/r3-gap.md", "quote": "| ssbvf | sonnet | 31×2/2 | 87% → 94% | 63% → 94% (**+31 pts**)" },
+    { "file": "docs/agent-eval-arms.md", "quote": "| ssbv (300 x 1) | B | xle + skill | 255/300 (85%) | 251/300 (84%) | 295/299 (99%) | 20 | 27 | 5.5 |" },
+    { "file": "docs/agent-eval-arms.md", "quote": "| ssbv (300 x 1) | A | python/openpyxl | 258/300 (86%) | 203/300 (68%) | 232/300 (77%) | 21 | 30 | 4.2 |" },
+    { "file": "docs/agent-eval-arms.md", "quote": "| ssbv (300 x 1) | C | excel-mcp-server (haris-musa) | 243/300 (81%) | 160/300 (53%) | 191/297 (64%) | 18 | 32 | 9.7 |" },
+    { "file": "docs/agent-eval-arms.md", "quote": "| ssbv (300 x 1) | D | excel-mcp-server (negokaz) | 203/300 (68%) | 199/300 (66%) | 284/295 (96%) | 22 | 36 | 8.2 |" },
+    { "file": "docs/agent-eval-arms.md", "quote": "| ssbv (300 x 1) | E | node + exceljs | 205/300 (68%) | 48/300 (16%) | 63/300 (21%) | 12 | 14 | 3.5 |" },
+    { "file": "bench/RESULTS.md", "quote": "| Fully intact (✅) | **30/30** | 2/30 | 0/30 | 2/30 | 21/30 | 11/30 | 29/30 | 4/30 |" },
+    { "file": "bench/RESULTS.md", "quote": "from a run on 2026-11-30" },
+    { "file": "bench/RESULTS.md", "quote": "| | **xlsx-engine** | exceljs 4.4.0 | SheetJS CE 0.20.3 | hucre 1.3.0 | modern-xlsx 1.3.0 | xlsx-populate 1.21.0 | excelize-wasm 0.1.4 | openpyxl 3.1.5 (Python) |" },
+    { "file": "docs/agent-eval-arms.md", "quote": "A and B are repeat 1 of the held-out run" },
+    { "file": "docs/benchmark-results.md", "quote": "Every arm-B result records `xle_build: 60af109`." },
+    { "file": "docs/benchmark-results.md", "quote": "Run on 2026-12-01, 15:07–20:00 CET." },
+    { "file": "bench/RESULTS.md", "quote": "a median **90% of the original zip parts came out byte-identical**" },
+    { "file": "docs/install-plugin.md", "quote": "claude plugin marketplace add kodatahq/xle\nclaude plugin install xle@xle" },
+    { "file": "docs/install-plugin.md", "quote": "codex plugin marketplace add kodatahq/xle\ncodex plugin add xle@xle" },
+    { "file": "docs/developers.md", "quote": "claude mcp add xle -- npx -y @xlehq/mcp" },
+    { "file": "README.md", "quote": "A commercial licence is available for companies that cannot meet the AGPL's terms, for example to ship xle inside a closed-source product, a hosted service or an agent platform." }
+  ]
+}

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>xle vs exceljs</title>
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --text: #17191c; --muted: #5d6470; --line: #e2e5ea;
+  --accent: #1f5fd1; --accent-text: #ffffff; --ok: #137a3a; --ok-bg: #e6f5ec; --bad: #b3261e; --bad-bg: #fdecea;
+  --chip: #eef1f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111316; --card: #1b1e23; --text: #eceef1; --muted: #9aa2ae; --line: #2c3139;
+    --accent: #6ea0ff; --accent-text: #0b1220; --ok: #5fd38a; --ok-bg: #12301f; --bad: #ff8a80; --bad-bg: #3a1714;
+    --chip: #262a31;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111316; --card: #1b1e23; --text: #eceef1; --muted: #9aa2ae; --line: #2c3139;
+  --accent: #6ea0ff; --accent-text: #0b1220; --ok: #5fd38a; --ok-bg: #12301f; --bad: #ff8a80; --bad-bg: #3a1714;
+  --chip: #262a31;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+html, body { overflow-x: hidden; }
+main { max-width: 980px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 { font-size: 24px; margin: 4px 0 4px; }
+.lead { color: var(--muted); margin: 0 0 20px; }
+section.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+h2 .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: 14px; margin-right: 8px; }
+button, .btn { font: inherit; border: 1px solid var(--line); background: var(--chip); color: var(--text); border-radius: 10px; padding: 10px 14px; cursor: pointer; text-decoration: none; display: inline-block; min-height: 44px; }
+button.primary, .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 8px; margin-top: 12px; }
+.samples button { text-align: left; }
+.samples small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.file-label { display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; }
+.file-label.drag { border-color: var(--accent); }
+.file-label input { display: none; }
+.current { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--chip); }
+.muted { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chips button { min-height: 38px; padding: 6px 12px; font-size: 15px; }
+.edit { display: grid; grid-template-columns: minmax(0, 1.3fr) 64px minmax(0, 1.6fr) 44px; gap: 8px; margin-bottom: 8px; }
+.edit select, .edit input { font: inherit; font-size: 16px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); min-width: 0; min-height: 44px; }
+.edit-head { display: grid; grid-template-columns: minmax(0, 1.3fr) 64px minmax(0, 1.6fr) 44px; gap: 8px; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+@media (max-width: 520px) {
+  .edit { grid-template-columns: 70px minmax(0, 1fr) 44px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .edit select { grid-column: 1 / -1; }
+  .edit-head { display: none; }
+}
+.hint { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+.run { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.results { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 700px) { .results { grid-template-columns: 1fr; } }
+.res { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--card); }
+.res h3 { margin: 0 0 6px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.badge { font-size: 13px; padding: 3px 10px; border-radius: 99px; font-weight: 600; white-space: nowrap; }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.loss, .badge.failed { background: var(--bad-bg); color: var(--bad); }
+.headline { margin: 0 0 10px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+.stats div { background: var(--chip); border-radius: 10px; padding: 8px; font-size: 13px; color: var(--muted); }
+.stats b { display: block; color: var(--text); font-size: 15px; }
+ul.rows { list-style: none; padding: 0; margin: 10px 0 0; }
+ul.rows li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 7px 0; border-top: 1px solid var(--line); }
+ul.rows .sym { font-weight: 700; }
+ul.rows .sym.ok { color: var(--ok); }
+ul.rows .sym.bad { color: var(--bad); }
+ul.rows .d { color: var(--muted); font-size: 14px; }
+ul.rows li.bad .l { font-weight: 600; }
+.dl { width: 100%; text-align: center; margin-top: 6px; }
+.err { color: var(--bad); margin-top: 10px; }
+.spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -4px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Edit a spreadsheet two ways</h1>
+  <p class="lead">Pick an Excel file and a few cell changes. The same changes are made by <b>xle</b> (ours) and by <b>exceljs</b> (the most used JavaScript library). Then you see what each one kept or lost, and you can open both files.</p>
+
+  <section class="card">
+    <h2><span class="n">1</span>Pick a workbook</h2>
+    <label class="file-label" id="drop">
+      <input type="file" id="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12">
+      <b>Choose your own .xlsx / .xlsm file</b><br><span class="muted">or drop it here. It stays on the Mac and is deleted after 30 minutes.</span>
+    </label>
+    <div class="muted" style="margin-top:12px">…or try a sample:</div>
+    <div class="samples" id="samples"></div>
+    <div class="current" id="current" hidden></div>
+  </section>
+
+  <section class="card" id="editsCard">
+    <h2><span class="n">2</span>Choose the changes</h2>
+    <div class="chips">
+      <button type="button" data-preset="b2">Change B2 to 1234</button>
+      <button type="button" data-preset="a1">Write “Hello” in A1</button>
+      <button type="button" data-preset="three">Three changes (text, number, formula)</button>
+    </div>
+    <div class="edit-head"><span>Sheet</span><span>Cell</span><span>New value</span><span></span></div>
+    <div id="edits"></div>
+    <button type="button" id="add">+ Add a change</button>
+    <p class="hint">A value starting with “=” is a formula (e.g. =SUM(B2:B5)). Numbers are stored as numbers.</p>
+    <div class="run">
+      <button class="primary" id="run" disabled>Run both</button>
+      <span id="status" class="muted">Pick a workbook first.</span>
+    </div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section id="out" hidden>
+    <h2 style="margin:22px 0 12px">Result for <span id="outName"></span></h2>
+    <div class="results" id="results"></div>
+  </section>
+
+  <footer>Private demo. Runs on this Mac only; nothing is sent anywhere else.</footer>
+</main>
+<script>
+const $ = (s) => document.querySelector(s)
+let job = null
+let edits = [{ sheet: '', cell: 'B2', value: '1234' }]
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const size = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB')
+const ms = (x) => (x >= 1000 ? (x / 1000).toFixed(1) + ' s' : Math.round(x) + ' ms')
+const worksheets = () => (job ? job.sheets.filter((s) => s.kind === 'worksheet') : [])
+const firstSheet = () => { const w = worksheets(); return (w.find((s) => s.visible) || w[0] || {}).name || '' }
+
+function renderEdits() {
+  const ws = worksheets()
+  $('#edits').innerHTML = edits.map((e, i) => `
+    <div class="edit">
+      <select data-i="${i}" data-k="sheet" aria-label="Sheet">${ws.length ? ws.map((s) => `<option ${s.name === e.sheet ? 'selected' : ''}>${esc(s.name)}</option>`).join('') : '<option value="">first sheet</option>'}</select>
+      <input data-i="${i}" data-k="cell" value="${esc(e.cell)}" aria-label="Cell" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <input data-i="${i}" data-k="value" value="${esc(e.value)}" aria-label="New value" autocomplete="off">
+      <button type="button" data-del="${i}" aria-label="Remove" ${edits.length < 2 ? 'disabled' : ''}>✕</button>
+    </div>`).join('')
+}
+$('#edits').addEventListener('input', (ev) => { const t = ev.target; if (t.dataset.k) edits[+t.dataset.i][t.dataset.k] = t.value })
+$('#edits').addEventListener('change', (ev) => { const t = ev.target; if (t.dataset.k) edits[+t.dataset.i][t.dataset.k] = t.value })
+$('#edits').addEventListener('click', (ev) => { const d = ev.target.dataset.del; if (d != null) { edits.splice(+d, 1); renderEdits() } })
+$('#add').onclick = () => { edits.push({ sheet: firstSheet(), cell: '', value: '' }); renderEdits() }
+document.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => {
+  const s = firstSheet()
+  edits = {
+    b2: [{ sheet: s, cell: 'B2', value: '1234' }],
+    a1: [{ sheet: s, cell: 'A1', value: 'Hello' }],
+    three: [{ sheet: s, cell: 'A1', value: 'Edited in the demo' }, { sheet: s, cell: 'B2', value: '1234' }, { sheet: s, cell: 'C3', value: '=1+1' }],
+  }[b.dataset.preset]
+  renderEdits()
+}))
+
+function setJob(j) {
+  job = j
+  const s = firstSheet()
+  edits.forEach((e) => { if (!worksheets().some((w) => w.name === e.sheet)) e.sheet = s })
+  renderEdits()
+  $('#current').hidden = false
+  $('#current').innerHTML = `Ready: <b>${esc(j.name)}</b> · ${size(j.size)} · ${worksheets().length} sheet(s)`
+  $('#run').disabled = false
+  $('#status').textContent = ''
+  $('#out').hidden = true
+}
+
+async function api(url, opts) {
+  const r = await fetch(url, opts)
+  const body = await r.json().catch(() => ({ error: `Server error ${r.status}` }))
+  if (!r.ok || body.error) throw new Error(body.error || `Server error ${r.status}`)
+  return body
+}
+function busy(text) { $('#err').textContent = ''; $('#status').innerHTML = text ? `<span class="spinner"></span> ${esc(text)}` : '' }
+function fail(e) { busy(''); $('#err').textContent = e.message }
+
+async function upload(file) {
+  if (!file) return
+  busy('Uploading ' + file.name + '…')
+  try { setJob(await api('api/upload?name=' + encodeURIComponent(file.name), { method: 'POST', body: file })) } catch (e) { fail(e) }
+}
+$('#file').onchange = (ev) => upload(ev.target.files[0])
+const drop = $('#drop')
+drop.addEventListener('dragover', (ev) => { ev.preventDefault(); drop.classList.add('drag') })
+drop.addEventListener('dragleave', () => drop.classList.remove('drag'))
+drop.addEventListener('drop', (ev) => { ev.preventDefault(); drop.classList.remove('drag'); upload(ev.dataTransfer.files[0]) })
+
+api('api/samples').then((list) => {
+  $('#samples').innerHTML = list.map((s) => `<button type="button" data-file="${esc(s.file)}">${esc(s.title)}<small>${esc(s.file)} · ${size(s.size)}</small></button>`).join('')
+  $('#samples').querySelectorAll('button').forEach((b) => (b.onclick = () => loadSample(b.dataset.file)))
+  // Deep link: /?sample=<file>&run=1 loads a sample (and runs the default edit).
+  const q = new URLSearchParams(location.search)
+  if (q.get('sample')) loadSample(q.get('sample')).then(() => { if (q.get('run') && job) $('#run').click() })
+})
+async function loadSample(file) {
+  busy('Loading sample…')
+  try { setJob(await api('api/sample?file=' + encodeURIComponent(file), { method: 'POST' })) } catch (e) { fail(e) }
+}
+
+const NAMES = { 'xlsx-engine': 'xle (ours)', exceljs: 'exceljs 4.4.0' }
+const BADGE = { ok: 'Nothing lost', loss: 'Something lost', failed: 'Failed' }
+
+function card(r, data) {
+  const s = r.summary
+  const rows = s.rows.map((x) => `<li class="${x.ok ? '' : 'bad'}"><span class="sym ${x.ok ? 'ok' : 'bad'}">${x.ok ? '✓' : '✗'}</span><span><span class="l">${esc(x.label)}</span>: <span class="d">${esc(x.detail)}</span></span></li>`).join('')
+  const stats = r.run.ok ? `<div class="stats">
+      <div>Time<b>${ms(r.run.ms)}</b></div>
+      <div>File size<b>${size(data.sizeBefore)} → ${size(r.size)}</b></div>
+      <div>Parts copied as-is<b>${s.untouched ?? 0}%</b></div>
+    </div>` : ''
+  const dl = r.run.ok ? `<a class="btn primary dl" href="download/${data.id}/${r.engine}">Download: edited by ${r.engine}</a>` : ''
+  return `<div class="res">
+    <h3>${esc(NAMES[r.engine])}<span class="badge ${s.verdict}">${BADGE[s.verdict]}</span></h3>
+    <p class="headline">${esc(s.headline)}</p>
+    ${dl}${stats}
+    <ul class="rows">${rows}</ul>
+  </div>`
+}
+
+$('#run').onclick = async () => {
+  if (!job) return
+  $('#run').disabled = true
+  busy('Editing with both libraries and comparing…')
+  try {
+    const data = await api('api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: job.id, edits }) })
+    busy('')
+    $('#outName').textContent = data.name + data.ext
+    $('#results').innerHTML = data.results.map((r) => card(r, data)).join('')
+    $('#out').hidden = false
+    $('#out').scrollIntoView({ behavior: 'smooth', block: 'start' })
+  } catch (e) { fail(e) }
+  $('#run').disabled = false
+}
+renderEdits()
+</script>
+</body>
+</html>

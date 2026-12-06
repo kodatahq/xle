@@ -1,0 +1,15 @@
+{
+  "name": "xle-demo",
+  "private": true,
+  "type": "module",
+  "description": "Private demo: edit your own .xlsx with xle and exceljs, compare what survives.",
+  "scripts": {
+    "start": "node server.mjs",
+    "sample": "uv run --with openpyxl==3.1.5 python -I make_sample.py samples/demo_chart_styles.xlsx"
+  },
+  "engines": { "node": ">= 18" },
+  "dependencies": {
+    "@xlehq/node": "file:../bindings/node",
+    "exceljs": "4.4.0"
+  }
+}

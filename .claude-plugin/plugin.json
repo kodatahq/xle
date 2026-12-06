@@ -1,0 +1,30 @@
+{
+  "name": "xle",
+  "displayName": "xle",
+  "description": "xle edits Excel files (.xlsx, .xlsm) without breaking them: it changes only the cells you ask for, keeps charts, pivot tables, macros and formatting exactly as they were, and shows you what changed. Try /xle:demo.",
+  "author": {
+    "name": "kodatahq"
+  },
+  "repository": "https://github.com/kodatahq/xle",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "excel",
+    "xlsx",
+    "mcp",
+    "lossless"
+  ],
+  "mcpServers": {
+    "xle": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/plugin-dev/mcp-launcher.js"
+      ],
+      "env": {
+        "XLE_DATA": "${CLAUDE_PLUGIN_DATA}",
+        "XLE_CWD": "${CLAUDE_PROJECT_DIR}",
+        "XLE_WELCOME": "hook"
+      }
+    }
+  },
+  "homepage": "https://github.com/kodatahq/xle"
+}

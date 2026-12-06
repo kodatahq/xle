@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>xle: Excel for AI agents</title>
+    <meta
+      name="description"
+      content="Give your agent Excel superpowers. xle is a library and MCP server your AI agent uses to open, read, edit, calculate and create Excel files, without breaking charts, formulas or macros."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script>
+      // Apply the saved or system theme before first paint, so there is no flash.
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('xle-theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <p style="padding:1rem">xle: a library and MCP server your AI agent uses to open, read, edit, calculate and create Excel files without breaking charts, formulas or macros. See the README in the repository for install steps and benchmark results.</p>
+    </noscript>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>

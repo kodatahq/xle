@@ -1,0 +1,15 @@
+{
+  "name": "xle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "xle: lossless Excel reads and edits from the command line (`npx xle summary report.xlsx`). Thin launcher for @xlehq/node.",
+  "license": "AGPL-3.0-only",
+  "repository": { "type": "git", "url": "git+https://github.com/kodatahq/xle.git", "directory": "bindings/xle-npm" },
+  "bin": { "xle": "xle.js" },
+  "files": ["xle.js", "README.md"],
+  "dependencies": {
+    "@xlehq/node": "0.1.0"
+  },
+  "keywords": ["excel", "xlsx", "cli", "agent", "lossless"],
+  "engines": { "node": ">= 18" }
+}
