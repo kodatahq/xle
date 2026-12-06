@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import BlurText from './components/reactbits/BlurText/BlurText';
 import CountUp from './components/reactbits/CountUp/CountUp';
 import N from './numbers.json';
-import { EarlyAccessForm } from './components/EarlyAccessForm';
-import { installCommands, installDocsHref } from './config';
+import { codexDocsHref, installCommands, installDocsHref, repoHref } from './config';
 
 type Theme = 'light' | 'dark';
 const INSTALL = installCommands();
@@ -75,21 +74,31 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-function Install({ id, requestLink = true }: { id: string; requestLink?: boolean }) {
+const GitHubMark = () => (
+  <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+    <path
+      fill="currentColor"
+      d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+    />
+  </svg>
+);
+
+function Install({ id }: { id: string }) {
   return (
-    <div className="early" aria-labelledby={id}>
-      <div className="early-head">
-        <p className="early-tag" id={id}>
+    <div className="install" aria-labelledby={id}>
+      <div className="install-head">
+        <p className="install-tag" id={id}>
           <span className="dot" aria-hidden="true" />
-          Install
+          Install from your agent
         </p>
+        <p className="install-note">Claude Code: type these two lines in a session.</p>
       </div>
       <div className="code">
-        <pre tabIndex={0} aria-label="Install the xle plugin for Claude Code">
+        <pre tabIndex={0} aria-label="Install the xle plugin in Claude Code">
           <code>
             {INSTALL.split('\n').map(line => (
               <span key={line} className="code-line">
-                <span className="prompt" aria-hidden="true">$ </span>
+                <span className="prompt" aria-hidden="true">&gt; </span>
                 {line}
               </span>
             ))}
@@ -97,13 +106,14 @@ function Install({ id, requestLink = true }: { id: string; requestLink?: boolean
         </pre>
         <CopyButton text={INSTALL} label="install commands" />
       </div>
-      <div className="early-actions">
-        {requestLink && (
-          <a className="btn" href="#early-access">
-            Request early access
-          </a>
-        )}
-        <span className="early-alt">Claude Code shown. Also Codex, any MCP client, Python and Node.</span>
+      <div className="install-actions">
+        <a className="btn" href={repoHref}>
+          <GitHubMark />
+          View on GitHub
+        </a>
+        <span className="install-alt">
+          Using Codex? <a href={codexDocsHref()}>Install steps for Codex</a>.
+        </span>
       </div>
     </div>
   );
@@ -533,6 +543,7 @@ export default function App() {
             <a href="#proof">Results</a>
             <a href="#compare">Compare</a>
             <a href="#install">Install</a>
+            <a href={repoHref}>GitHub</a>
           </nav>
           <button
             type="button"
@@ -574,7 +585,7 @@ export default function App() {
               Excel files, without breaking charts, formulas or macros.
             </p>
             <div className="hero-install">
-              <Install id="early-hero" />
+              <Install id="install-hero" />
             </div>
           </div>
         </section>
@@ -638,19 +649,16 @@ export default function App() {
           </div>
         </section>
 
-        {/* 7. Early access */}
+        {/* 7. Install */}
         <section className="section cta" id="install" aria-labelledby="cta-title">
           <div className="wrap narrow center">
             <h2 id="cta-title">Give your agent xle.</h2>
             <p className="section-lead">Two commands in Claude Code. Then just ask your agent to open a spreadsheet.</p>
             <div className="cta-install">
-              <Install id="early-cta" requestLink={false} />
-            </div>
-            <div className="cta-form" id="early-access">
-              <EarlyAccessForm />
+              <Install id="install-cta" />
             </div>
             <p className="fine">
-              Also for Codex, any MCP client, the CLI, Python and Node:{' '}
+              Claude Desktop, Cursor, any MCP client, the CLI, Python and Node:{' '}
               <a href={installDocsHref()}>all install options</a>.
             </p>
             <p className="licence">

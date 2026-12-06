@@ -8,7 +8,6 @@ npm ci
 npm run dev            # http://localhost:5173
 npm run build          # static files in site/dist (relative paths, works under any URL)
 npm run check-numbers  # every number on the page still matches its source doc
-npm test               # early-access Worker tests
 ```
 
 ## Numbers
@@ -28,8 +27,7 @@ Concrete first, proof second. Hero ("Give your agent Excel superpowers.", one pl
 xle is, the install commands), a worked example (agent chat next to a
 spreadsheet mock: changed cells highlighted, new total row, chart and pivot untouched), "What your
 agent can do with xle" (seven everyday Excel tasks with a sample request and result), proof (same
-model with and without xle), comparison table of open-source tools, install,
-early-access sign-up + licence. Caveats and method live in
+model with and without xle), comparison table of open-source tools, install + licence. Caveats and method live in
 one "How we measured" section at the bottom, linked from every proof.
 
 The worked example and the sample requests are illustrations, not benchmark results: they only
@@ -40,19 +38,12 @@ Claim wording rules: "best of the open-source Excel tools we tested" and "the on
 accurate and safe" (accurate = at least 80% correct, safe = at least 95% of files undamaged,
 thresholds in `App.tsx`); never "best on SpreadsheetBench".
 
-## Early access
+## Install and GitHub
 
-The install commands are in the hero and the closing section; the hero's "Request early
-access" button jumps to a sign-up form in the closing section. The form posts to `/api/early-access`, answered by the Cloudflare Worker
-that serves this site (`wrangler.jsonc`, `worker/index.js`, logic in `server/early-access.js`). It
-stores sign-ups in D1 behind Turnstile and a per-IP rate limit. Agents can sign up with plain JSON.
-Until the owner finishes the Cloudflare setup, the form shows "Sign-ups open soon". Setup, local
-dev and how to export sign-ups: `docs/early-access.md`.
-
-```sh
-npm run dev:worker     # site + Worker + local D1, Turnstile test keys (http://localhost:8787)
-npm test               # Worker tests against a local D1
-```
+The hero and the closing section show the same install block: the two Claude Code lines from the
+repo README (`/plugin marketplace add kodatahq/xle`, `/plugin install xle@xle`), a link to the
+Codex steps in `docs/quickstart.md`, and a "View on GitHub" button. The nav also links to the repo.
+Repo links live in `src/config.ts`.
 
 ## React Bits
 
@@ -67,12 +58,10 @@ naming its source. The footer credits React Bits.
 
 ## Deploying
 
-Target: the Cloudflare Worker `xlsx-engine` with static assets (`wrangler.jsonc`, assets from
-`dist/`), deployed by Workers Builds from `main` with root directory `site`, build
-`npm ci && npm run build`, deploy `npx wrangler deploy`. The config declares the custom domain
-`xle.mrpt.dev` and turns off `*.workers.dev` and preview URLs. The owner's dashboard steps are in
-`docs/early-access.md`.
+Target: the Cloudflare Worker `xlsx-engine`, static assets only (`wrangler.jsonc`, assets from
+`dist/`, no Worker code), on the custom domain `xle.mrpt.dev`; `*.workers.dev` and preview URLs
+are off. Deploy from `site/` with `npm run build && npx wrangler deploy`. Details, and what is
+left of the retired sign-up form: `docs/site.md`.
 
 `.github/workflows/pages.yml` (GitHub Pages) is manual-only and unused: it runs from the Actions tab
-and only when you type `publish`, and GitHub Pages is not turned on. It has no Worker, so the form
-would show "Sign-ups open soon" there.
+and only when you type `publish`, and GitHub Pages is not turned on.

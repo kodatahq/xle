@@ -39,4 +39,4 @@ sample files are in [samples/](samples/).
   [agent-surfaces.md](agent-surfaces.md), [benchmark-results.md](benchmark-results.md),
   [ssb-v1-official.md](ssb-v1-official.md),
   [competitors.md](competitors.md).
-- Launch and site: [early-access.md](early-access.md), [hosted-trial.md](hosted-trial.md).
+- Launch and site: [site.md](site.md), [hosted-trial.md](hosted-trial.md).
