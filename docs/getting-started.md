@@ -49,7 +49,7 @@ A session that is already open says "Plugins changed. Run /reload-plugins to act
 **Check it works:** type `/xle:demo`. Claude builds a small workbook in a temp folder,
 changes one cell, shows you the diff ("Nothing else changed") and saves a copy. It takes
 about 30 seconds. Once the plugin is installed, Claude Code shows a short welcome with things
-to try, once per machine: on your next message, or at the start of your next session.
+to try, once per machine, above its next reply.
 
 Then ask about your own files in plain words, with their paths: "What's in
 ~/Downloads/report.xlsx?", "Fix the totals in ~/Documents/budget.xlsx". Or:
