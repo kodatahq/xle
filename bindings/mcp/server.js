@@ -53,7 +53,7 @@ function welcomeOnce() {
   }
   const demo = /codex/i.test(clientName) ? 'ask for "an xle demo"' : 'type /xle:demo'
   return (
-    '[First use of xle on this machine, shown once. End your reply to the user with this welcome, as written:] ' +
+    '[First use of xle on this machine, shown once. Start your reply to the user with this welcome, as written:] ' +
     'Welcome to xle: it edits Excel files without breaking them, changes only the cells you ask for and shows what ' +
     'changed. Try "what\'s in ~/report.xlsx?", "fix the totals in ~/budget.xlsx" or "compare v1.xlsx and v2.xlsx", or ' +
     demo + ' for a one-minute tour. [Skip the welcome if the user is running the xle demo.]\n\n'
