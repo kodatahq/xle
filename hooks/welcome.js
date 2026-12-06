@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 'use strict'
-// Claude Code hook that shows the user a short welcome once per machine (Claude Code prints
-// `systemMessage` itself, so it does not depend on the model relaying it). hooks.json runs it:
-//   - SessionStart: the first session after the plugin is installed, before any Excel task;
-//   - UserPromptSubmit: the next prompt in a session that was already open at install time
-//     (Claude Code fires no event at install, and SessionStart has already run there);
-//   - PostToolUse on the xle MCP tools and on `xle` through Bash: fallback.
+// Shows the user a short welcome once per machine, after the plugin is installed. hooks.json runs it.
+//
+// Claude Code: on MessageDisplay, the welcome is put on screen above the first reply Claude
+// writes (displayContent). That is display only: the model never sees it, and it shows with no
+// hook label (a systemMessage always shows as "SessionStart:startup says: …"). The other events
+// only notice /xle:demo, which is the tour itself, and use up the welcome quietly.
+// Codex (same hooks.json): systemMessage at session start, the next prompt (a session open at
+// install time) or the first use of xle; Codex has no MessageDisplay.
 // Once the welcome is shown, hooks.json skips node with a file test. A marker file in the plugin
-// data folder makes it once only; during /xle:demo the marker is set without a message. Any
-// failure: silent. Other MCP clients get the same welcome inside the first tool result
-// (bindings/mcp/server.js).
+// data folder makes it once only. Any failure: silent. Other MCP clients get the same welcome
+// inside the first tool result (bindings/mcp/server.js).
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -18,19 +19,16 @@ const TEXT =
   'Welcome to xle: it edits Excel files without breaking them, changes only the cells you ask for and shows what ' +
   'changed. Try "what\'s in ~/report.xlsx?", "fix the totals in ~/budget.xlsx" or "compare v1.xlsx and v2.xlsx", ' +
   'or type /xle:demo for a one-minute tour.'
-// The model gets one line too (systemMessage goes to the screen only), so it can point to the demo.
-const MODEL_NOTE =
-  'The xle plugin was just installed and the user was shown a one-line welcome. If they ask what xle does or ' +
-  'how to start, suggest /xle:demo (a one-minute tour) or asking about one of their .xlsx files.'
-const EVENTS = new Set(['SessionStart', 'UserPromptSubmit', 'PostToolUse'])
 
-// What the hook prints: the welcome for the person (systemMessage, which Claude Code prints in the
-// terminal and IDE) and, in Claude Code when the event allows it, a line for the model
-// (additionalContext). Codex, which runs the same hooks.json, gets the systemMessage only.
+// What the hook prints when the welcome is due, or null when this event does not show it.
+// Claude Code shows it only on the first batch of an assistant message, above the text.
 function output(call, env = process.env) {
-  const out = { systemMessage: TEXT }
-  if (env.CLAUDECODE === '1' && EVENTS.has(call.hook_event_name)) out.hookSpecificOutput = { hookEventName: call.hook_event_name, additionalContext: MODEL_NOTE }
-  return JSON.stringify(out) + '\n'
+  if (env.CLAUDECODE === '1') {
+    if (call.hook_event_name !== 'MessageDisplay' || call.index !== 0 || !call.delta) return null
+    return JSON.stringify({ hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: `${TEXT}\n\n${call.delta}` } }) + '\n'
+  }
+  if (call.hook_event_name === 'MessageDisplay') return null
+  return JSON.stringify({ systemMessage: TEXT }) + '\n'
 }
 
 // True when `xle` is a program the shell command runs: the first word of a simple command (after
@@ -60,8 +58,8 @@ function main(input) {
     if (process.env.XLE_NO_WELCOME) return
     // Only a session a person watches (terminal, IDE) shows it and sets the marker. Claude Code sets
     // CLAUDE_CODE_SESSION_ATTENDED=0 for claude -p and every SDK host, Orca chats included: a bot or
-    // worker there looks the same as a person, and those hosts do not print systemMessage. So: nothing
-    // shown, no line for the model, marker untouched. (Codex sets no such variable: attended.)
+    // worker there looks the same as a person, and nobody would read the welcome. So: nothing shown,
+    // marker untouched. (Codex sets no such variable: attended.)
     if (process.env.CLAUDE_CODE_SESSION_ATTENDED === '0') return
     let call = {}
     try {
@@ -70,10 +68,12 @@ function main(input) {
     if (call.tool_name === 'Bash' && !runsXle((call.tool_input || {}).command)) return
     // Typing /xle:demo as the very first thing: the demo is the tour, no welcome needed.
     const demo = /xle-demo\./.test(JSON.stringify(call.tool_input || {})) || /^\s*\/xle:demo\b/.test(String(call.prompt || ''))
+    const out = demo ? '' : output(call)
+    if (out === null) return // not this event: keep the welcome for the one that shows it
     const dir = process.env.XLE_WELCOME_DIR || process.env.CLAUDE_PLUGIN_DATA || process.env.PLUGIN_DATA || path.join(os.homedir(), '.cache', 'xle')
     fs.mkdirSync(dir, { recursive: true })
     fs.closeSync(fs.openSync(path.join(dir, 'welcomed'), 'wx')) // throws when already welcomed
-    if (!demo) process.stdout.write(output(call))
+    process.stdout.write(out)
   } catch {}
 }
 
@@ -82,5 +82,5 @@ if (require.main === module) {
   process.stdin.on('data', (d) => (input += d))
   process.stdin.on('end', () => main(input))
 } else {
-  module.exports = { runsXle, output, TEXT, MODEL_NOTE }
+  module.exports = { runsXle, output, TEXT }
 }

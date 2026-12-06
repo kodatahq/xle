@@ -810,6 +810,63 @@ function session(p, cwd) {
   return s
 }
 
+// The one-line proof an agent ends its reply with after an edit, built from a diff result:
+// "Only Data!B11 and Data!C11 changed (plus 8 formula results that depend on them); everything
+// else is byte-identical." Cells whose formula is unchanged and only the cached result moved are
+// the recalculated results; the rest are the cells written. Empty when the diff found nothing.
+function proofLine(d) {
+  if (!d || !Array.isArray(d.cells)) return ''
+  if (!d.lossless)
+    return 'xle found changes outside the cells written (ATTENTION above): tell the user what they are; do not say that nothing else changed.'
+  const isFormula = (v) => v && typeof v === 'object' && typeof v.f === 'string'
+  const recalc = d.cells.filter((c) => isFormula(c.before) && isFormula(c.after) && c.before.f === c.after.f && !c.style)
+  const written = d.cells.filter((c) => !recalc.includes(c)).map((c) => c.cell)
+  if (written.length === 0 && recalc.length === 0) return ''
+  let what
+  if (d.cells_changed > d.cells.length) what = `the ${d.cells_changed} cells listed`
+  else if (written.length === 0) what = `${recalc.length} formula result(s)`
+  else if (written.length <= 6) what = written.length === 1 ? written[0] : `${written.slice(0, -1).join(', ')} and ${written[written.length - 1]}`
+  else {
+    // Many cells: one bounding range per sheet ("40 cells in Data!B2:C21").
+    const bySheet = new Map()
+    for (const ref of written) {
+      const m = /^(.*)!\$?([A-Z]+)\$?(\d+)$/.exec(ref)
+      if (!m) continue
+      const col = [...m[2]].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0)
+      const b = bySheet.get(m[1]) || { r0: Infinity, r1: 0, c0: Infinity, c1: 0 }
+      b.r0 = Math.min(b.r0, +m[3]); b.r1 = Math.max(b.r1, +m[3]); b.c0 = Math.min(b.c0, col); b.c1 = Math.max(b.c1, col)
+      bySheet.set(m[1], b)
+    }
+    const letters = (n) => (n > 26 ? letters(Math.floor((n - 1) / 26)) : '') + String.fromCharCode(65 + ((n - 1) % 26))
+    const ranges = [...bySheet].map(([sh, b]) => `${sh}!${letters(b.c0)}${b.r0}:${letters(b.c1)}${b.r1}`)
+    what = `${written.length} cells in ${ranges.join(', ')}`
+  }
+  const plus = d.cells_changed <= d.cells.length && written.length && recalc.length ? ` (plus ${recalc.length} formula result(s) that depend on them)` : ''
+  // What the verdict says beyond the cells (a table that grew, a sheet added, column widths…),
+  // without the bookkeeping (used range, styles.xml) a reader does not care about.
+  const extra = String(d.verdict || '')
+    .replace(/^[^.]*\.\s*/, '')
+    .replace(/\d+ of \d+ parts byte-identical[^.]*\.\s*/, '')
+    .replace(/In edited sheets, everything except the listed cells is byte-identical( apart from)?\.?\s*/, '')
+    .replace(/[^;.]*used range \(<dimension>\)[^;.]*[;.]?\s*/g, '')
+    .replace(/Expected bookkeeping:.*?\.(\s+|$)/, '')
+    .replace(/Nothing else changed\.\s*/, '')
+    .replace(/\s*;\s*/g, '; ')
+    .replace(/[;\s]+(\.|$)/g, '$1')
+    .trim()
+  return extra
+    ? `Only ${what} changed${plus}; also: ${extra.replace(/\.$/, '')}. Nothing else changed.`
+    : `Only ${what} changed${plus}; everything else is byte-identical.`
+}
+
+// Appended to xlsx_save and xlsx_diff results so every agent ends an edit reply with the proof.
+function proofNote(d) {
+  const line = proofLine(d)
+  if (!line) return ''
+  if (!d.lossless) return '\n' + line
+  return `\nEnd your reply to the user with this line, as written: "${line}"`
+}
+
 function structuralNote(s) {
   if (!s || !s.structural || s.structural.length === 0) return ''
   return (
@@ -1196,7 +1253,7 @@ const handlers = {
     const s = a.against ? null : sessions.get(resolvePath(a.path, ctx.cwd))
     const r = agent.diff(before, after, { max_cells: a.max_cells ?? 200, allow: s ? s.settings : [] })
     if (a.format === 'json') return JSON.stringify(s && s.structural.length ? { ...r.result, structural_changes: s.structural } : r.result)
-    return r.text + structuralNote(s)
+    return r.text + structuralNote(s) + (s && !s.structural.length ? proofNote(r.result) : '')
   },
   xlsx_save(a, ctx) {
     const s = session(a.path, ctx.cwd)
@@ -1212,7 +1269,7 @@ const handlers = {
     // file on disk is the original (xlsx_open shows it, xlsx_diff compares with it), not the blank it started from.
     const firstSave = s.created && out === s.path && !fs.existsSync(s.path)
     writeAtomic(out, s.current)
-    const d = agent.diff(s.original, s.current, { max_cells: 20, allow: s.settings })
+    const d = agent.diff(s.original, s.current, { max_cells: 5000, allow: s.settings })
     if (firstSave) {
       s.original = s.current
       s.created = false
@@ -1231,17 +1288,95 @@ const handlers = {
     return (
       `wrote ${out} (${s.current.length} bytes)\ncheck: ${d.result.verdict}` +
       structuralNote(s) +
-      '\n(saved: no unsaved edits now; xlsx_diff on this path still compares with the file as first opened)'
+      '\n(saved: no unsaved edits now; xlsx_diff on this path still compares with the file as first opened)' +
+      (s.structural.length ? '' : proofNote(d.result))
     )
   },
+}
+
+// Argument names agents often guess before they have read a tool's schema (Claude Code loads MCP
+// schemas on demand, so the first call can come from memory). Each alias is used only when the
+// tool has no argument of that name and the real one is missing, so it never changes a call that
+// was already right.
+const PATH_ALIASES = ['file', 'file_path', 'filepath', 'filename', 'workbook', 'workbook_path', 'xlsx', 'input', 'input_path']
+const OUT_ALIASES = ['output_path', 'output', 'out', 'outfile', 'out_file', 'output_file', 'dest', 'destination', 'save_as', 'save_to', 'new_path', 'target_path', 'to']
+const ALIASES = {
+  path: PATH_ALIASES,
+  out_path: OUT_ALIASES,
+  target: ['range', 'ref', 'cells', 'cell', 'address', 'area'],
+  terms: ['query', 'term', 'search', 'text', 'q', 'keywords', 'keyword', 'values', 'value'],
+  edits: ['cells', 'changes', 'updates', 'writes', 'values', 'data'],
+  against: ['other', 'other_path', 'compare_to', 'compare_with', 'with', 'after'],
+  targets: ['target', 'range', 'ranges', 'cells'],
+}
+const EDIT_CELL_ALIASES = ['ref', 'address', 'target', 'range', 'cells']
+
+function normalizeArgs(tool, args) {
+  const props = tool.inputSchema.properties || {}
+  const a = { ...args }
+  for (const [name, aliases] of Object.entries(ALIASES)) {
+    if (!(name in props) || a[name] !== undefined) continue
+    const alias = aliases.find((x) => !(x in props) && a[x] !== undefined)
+    if (alias === undefined) continue
+    a[name] = a[alias]
+    delete a[alias]
+  }
+  if (tool.name === 'xlsx_find' && typeof a.terms === 'string') a.terms = [a.terms]
+  if (tool.name === 'xlsx_find' && Array.isArray(a.terms)) a.terms = a.terms.map(String)
+  if ((tool.name === 'xlsx_set_cells' || tool.name === 'xlsx_create') && a.edits && typeof a.edits === 'object') {
+    // {"Data!B11": 48200} → [{cell: "Data!B11", value: 48200}]; one edit object → [edit].
+    if (!Array.isArray(a.edits)) {
+      const keys = Object.keys(a.edits)
+      a.edits = 'cell' in a.edits || EDIT_CELL_ALIASES.some((k) => k in a.edits) ? [a.edits] : keys.map((cell) => ({ cell, value: a.edits[cell] }))
+    }
+    a.edits = a.edits.map((e) => {
+      if (!e || typeof e !== 'object' || e.cell !== undefined) return e
+      const k = EDIT_CELL_ALIASES.find((x) => e[x] !== undefined)
+      if (k === undefined) return e
+      const { [k]: cell, ...rest } = e
+      return { cell, ...rest }
+    })
+  }
+  return a
+}
+
+// "path (string, required), terms (array of strings, required), sheet (string)…"
+function argList(tool) {
+  const props = tool.inputSchema.properties || {}
+  const req = tool.inputSchema.required || []
+  const kind = (p) => (p.type === 'array' ? `array${p.items && p.items.type ? ` of ${p.items.type}s` : ''}` : p.type || 'any')
+  return Object.entries(props)
+    .map(([k, p]) => `${k} (${kind(p)}${req.includes(k) ? ', required' : ''})`)
+    .join(', ')
+}
+
+// A missing required argument fails before the tool runs, with the names the tool takes and the
+// names it was given, so the next call can be right.
+function checkArgs(tool, args) {
+  const props = tool.inputSchema.properties || {}
+  const missing = (tool.inputSchema.required || []).filter((k) => args[k] === undefined || args[k] === null || args[k] === '')
+  // xlsx_save: out_path may be left out only for a workbook made with xlsx_create (the handler checks).
+  if (missing.length === 0) return
+  const unknown = Object.keys(args).filter((k) => !(k in props))
+  throw new Error(
+    `${tool.name} is missing ${missing.map((k) => '`' + k + '`').join(', ')}.` +
+      (unknown.length ? ` Unknown argument(s): ${unknown.join(', ')}.` : '') +
+      ` ${tool.name} takes: ${argList(tool)}.`,
+  )
 }
 
 /** Run a tool. Returns MCP CallToolResult content. */
 function callTool(name, args, ctx = {}) {
   const h = handlers[name]
-  if (!h) return { content: [{ type: 'text', text: `unknown tool ${name}` }], isError: true }
+  const tool = tools.find((t) => t.name === name)
+  if (!h || !tool) return { content: [{ type: 'text', text: `unknown tool ${name}` }], isError: true }
   try {
-    return { content: [{ type: 'text', text: h(args || {}, ctx) }] }
+    const a = normalizeArgs(tool, args && typeof args === 'object' ? args : {})
+    checkArgs(tool, a)
+    let text = h(a, ctx)
+    const unknown = Object.keys(a).filter((k) => !(k in (tool.inputSchema.properties || {})))
+    if (unknown.length) text += `\nnote: unknown argument(s) ${unknown.join(', ')}; ${name} takes: ${argList(tool)}.`
+    return { content: [{ type: 'text', text }] }
   } catch (e) {
     return { content: [{ type: 'text', text: `error: ${e.message}` }], isError: true }
   }
