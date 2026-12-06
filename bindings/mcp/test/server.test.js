@@ -621,10 +621,10 @@ test('MCP edit replies: save and diff give the one-line proof to end the reply w
   let r = await c.call('xlsx_set_cells', { path: src, edits: [{ cell: 'Sheet1!E2', value: 7 }] })
   assert.ok(!r.isError, r.text)
   r = await c.call('xlsx_diff', { path: src })
-  const line = /End your reply to the user with this line, as written: "(Only Sheet1!E2 changed[^"]*; everything else is byte-identical\.)"/.exec(r.text)
+  const line = /End your reply to the user with this line, word for word: "(Only Sheet1!E2 changed[^"]*; everything else is byte-identical\.)"/.exec(r.text)
   assert.ok(line, r.text)
   r = await c.call('xlsx_save', { path: src, out_path: path.join(dir, 'out.xlsx') })
-  assert.ok(r.text.includes(`End your reply to the user with this line, as written: "${line[1]}"`), r.text)
+  assert.ok(r.text.includes(`End your reply to the user with this line, word for word: "${line[1]}"`), r.text)
   // Comparing two files someone sent is not an edit: no line to repeat.
   r = await c.call('xlsx_diff', { path: src, against: path.join(dir, 'out.xlsx') })
   assert.doesNotMatch(r.text, /End your reply/)

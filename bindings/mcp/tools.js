@@ -106,6 +106,7 @@ const tools = [
     name: 'xlsx_set_cells',
     description:
       'Stage a batch of cell edits in memory (nothing is written until xlsx_save). Each edit keeps the cell\'s existing style. ' +
+      'Write only the cells the user asked for; ask before changing any other cell (a report month, a label). ' +
       'Untouched cells, sheets, charts, pivots, macros and formatting are preserved byte-for-byte on save. The batch is atomic: if ' +
       'any edit fails (unknown sheet, bad reference, editing inside an array formula) nothing is applied. Returns each changed ' +
       'cell with its before and after value. Formula results (of the formulas written and of those that read the edited cells) ' +
@@ -158,6 +159,7 @@ const tools = [
       'Fill a template: set values by defined name or cell, staged in memory until xlsx_save. Keys are defined names ' +
       '("CustomerName"), table columns ("Items[Qty]"), or cells ("Inputs!B4"); use xlsx_open to see the names a template defines. ' +
       'Returns each cell changed with before/after values. ' +
+      'Write only the cells the user asked for; ask before changing any other cell (a report month, a label). ' +
       VALUE_DOC,
     inputSchema: {
       type: 'object',
@@ -762,7 +764,8 @@ const tools = [
     description:
       'Write the workbook with its staged edits to out_path (pass the same path as `path` to overwrite the original). Nothing is ' +
       'written to disk before this call. The write ' +
-      'is atomic (temp file + rename). Returns the lossless check against the file as originally opened. Saving does not clear ' +
+      'is atomic (temp file + rename). Returns the lossless check against the file as originally opened and the line to end ' +
+      'your reply with, word for word ("Only Data!B11 changed; everything else is byte-identical."). Saving does not clear ' +
       'the session: later edits build on the saved state and diff still compares with the original.',
     inputSchema: {
       type: 'object',
@@ -815,7 +818,7 @@ function proofNote(d) {
   if (!d) return ''
   if (!d.lossless)
     return '\nxle found changes outside the cells written (ATTENTION above): tell the user what they are; do not say that nothing else changed.'
-  return d.proof ? `\nEnd your reply to the user with this line, as written: "${d.proof}"` : ''
+  return d.proof ? `\nEnd your reply to the user with this line, word for word: "${d.proof}"` : ''
 }
 
 function structuralNote(s) {

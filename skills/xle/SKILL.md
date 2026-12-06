@@ -10,6 +10,16 @@ libraries (openpyxl, exceljs, pandas) rewrite the whole file and silently drop w
 do not understand. xle changes only what you ask for and copies everything else
 unchanged. Use it whenever the file came from a person and must keep working in Excel.
 
+**Every edit, two rules:**
+
+1. Change only the cells the user asked for. If something else seems to need a change (a
+   report month or title, a label, a total, a formula you think is wrong), do not edit it:
+   ask, or suggest it in your reply.
+2. End your reply with the one-line check the write printed, word for word: the `in one
+   line` line of a CLI write, or the line `xlsx_save` gives, e.g. "Only Data!B11 and
+   Data!C11 changed (plus 8 formula result(s) that depend on them); everything else is
+   byte-identical."
+
 Two equivalent interfaces:
 
 - **MCP tools** (if the `xle` server is connected): `xlsx_open`, `xlsx_read_range`,
@@ -55,12 +65,7 @@ Two equivalent interfaces:
    `xle diff ORIGINAL OUT` compares any two files.
 5. **Save** to a new path unless the user asked to overwrite (`-o OUT`; `--in-place` only on
    request). Tell the user what changed, from the report, and end your reply with the one-line
-   check that every write prints (`in one line (end your reply with it): …`; MCP: `xlsx_save`),
-   e.g. "Only Data!B11 and Data!C11 changed; everything else is byte-identical."
-
-**Change only what the user asked for.** If another cell looks like it should change too (a
-title or report date, a label, a total, a formula you think is wrong), do not edit it: ask
-first, or suggest it in your reply.
+   check (rule 2 above).
 
 ## Which command
 
