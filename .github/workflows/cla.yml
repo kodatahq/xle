@@ -1,0 +1,65 @@
+# Contributor licence agreement (CLA) check for pull requests. See CONTRIBUTING.md and CLA.md.
+#
+# A contributor signs once by commenting the sentence below on their pull request. The
+# signature (GitHub login, user id, PR number, comment time) is committed to
+# signatures/cla.json on the cla-signatures branch of this repository. No GitHub App and no
+# personal access token are needed: the built-in GITHUB_TOKEN writes the signature.
+#
+# Safety: this workflow uses pull_request_target, which runs with a write token even for
+# pull requests from forks. It never checks out or runs the pull request's code: it has no
+# checkout step, and the only step is the pinned CLA action, which reads the PR's commit
+# authors and comments through the GitHub API. Do not add a checkout of the PR head here.
+# The build and tests of fork code run in ci.yml, on the read-only pull_request trigger.
+name: CLA
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  actions: write # re-run the check after a signature comment
+  contents: write # commit signatures to the cla-signatures branch
+  pull-requests: write # comment on the PR, lock it after merge
+  statuses: write
+
+concurrency:
+  # One writer at a time to the signatures file.
+  group: cla-signatures
+  cancel-in-progress: false
+
+jobs:
+  cla:
+    name: CLA signed
+    runs-on: ubuntu-latest
+    # Pull requests opened by a repository admin or a bot skip the check: the opener's login
+    # is set by GitHub and cannot be faked. To add an admin, add their login to this list.
+    if: >-
+      !contains(fromJSON('["mathieuripert","dependabot[bot]","github-actions[bot]"]'),
+                github.event.pull_request.user.login || github.event.issue.user.login) &&
+      (github.event_name == 'pull_request_target' ||
+       (github.event.issue.pull_request &&
+         (github.event.comment.body == 'recheck' ||
+          github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA')))
+    steps:
+      - name: Check signatures
+        # contributor-assistant/github-action v2.6.1
+        uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-document: https://github.com/kodatahq/xle/blob/main/CLA.md
+          path-to-signatures: signatures/cla.json
+          branch: cla-signatures
+          # Commit authors who need no signature (bot commits inside a human's PR). The match
+          # is on the commit author, which a commit with an unlinked email can set freely, so
+          # list only bots here; admins are skipped by the opener check above.
+          allowlist: dependabot[bot],github-actions[bot]
+          create-file-commit-message: 'CLA: create the signatures file'
+          custom-notsigned-prcomment: >-
+            Thank you for the pull request. Before it can be merged, each author of its commits
+            needs to sign the [contributor licence agreement](https://github.com/kodatahq/xle/blob/main/CLA.md)
+            once. You keep the copyright on your contribution; the agreement lets the project
+            ship it under both the AGPL and its commercial licence. To sign, read the agreement
+            and post the comment below.

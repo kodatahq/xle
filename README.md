@@ -130,9 +130,10 @@ Charts drawn by [`bench/charts/make-charts.mjs`](bench/charts/make-charts.mjs).<
 
 ## Contributing
 
-Bug reports with a sample file are the most useful contribution: open an issue, and remove
-anything private from the workbook first. To build and run the tests, see
-[xle for developers](docs/developers.md#development).
+Pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for how to build and
+test, and sign the one-time [contributor licence agreement](CLA.md) on your first pull
+request. Bug reports with a sample file help too: open an issue, and remove anything
+private from the workbook first.
 
 ## Licence
 
