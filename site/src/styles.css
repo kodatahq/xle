@@ -122,12 +122,17 @@ p { margin: 0 0 1em; }
 
 /* Code */
 .code { position: relative; text-align: left; }
-.code pre { margin: 0; padding: 1.1rem 4.75rem 1.1rem 1.2rem; background: var(--code-bg); color: var(--code-text); border-radius: 14px; overflow-x: auto; font-size: 0.9rem; line-height: 1.75; border: 1px solid var(--border); }
-.code-line { display: block; white-space: pre; }
+/* Even padding on all sides; the extra right padding keeps the commands clear of the copy icon. */
+.code pre { --pad: 1.1rem; margin: 0; padding: var(--pad); padding-right: calc(var(--pad) + 2.25rem); background: var(--code-bg); color: var(--code-text); border-radius: 14px; overflow-x: auto; font-size: 0.9rem; line-height: 1.75; border: 1px solid var(--border); }
+/* Long commands wrap before the icon; a wrapped line hangs after its "> " prompt. */
+.code-line { display: block; white-space: pre-wrap; padding-left: 2ch; text-indent: -2ch; }
 .prompt { color: #6b7a77; user-select: none; }
-.copy { position: absolute; top: 0.7rem; right: 0.7rem; min-height: 34px; padding: 0 0.8rem; font: 600 0.8rem/1 inherit; font-family: inherit; color: var(--code-text); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; cursor: pointer; }
-@media (max-width: 560px) { .code pre { padding: 3rem 1rem 1rem; font-size: 0.82rem; } }
+.copy { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; color: var(--code-text); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; cursor: pointer; }
 .copy:hover { background: rgba(255, 255, 255, 0.16); }
+.copy.done { color: #5fd3b0; }
+.copy::after { content: attr(data-tip); position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%); padding: 0.3rem 0.5rem; font: 600 0.75rem/1 var(--mono); white-space: nowrap; color: var(--code-text); background: #1f2a28; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.copy:hover::after, .copy:focus-visible::after, .copy.done::after { opacity: 1; }
+@media (max-width: 560px) { .code pre { --pad: 1rem; font-size: 0.82rem; } }
 
 /* Sections */
 .section { padding: clamp(72px, 11vw, 128px) 0; border-top: 1px solid var(--border); }

@@ -53,20 +53,38 @@ function useInView<T extends Element>(): [React.RefObject<T | null>, boolean] {
   return [ref, seen];
 }
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+const CopyIcon = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="9" y="9" width="12" height="12" rx="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </svg>
+);
+
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+);
+
+// Icon-only copy control, pinned to the top-right corner of a code box (see .copy in styles.css).
+function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
       setDone(true);
-      setTimeout(() => setDone(false), 1600);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setDone(false), 1500);
     } catch {
       /* clipboard unavailable: the text stays selectable */
     }
   };
+  const label = done ? 'Copied' : 'Copy';
   return (
-    <button type="button" className="copy" onClick={copy} aria-label={done ? 'Copied' : `Copy ${label}`}>
-      {done ? 'Copied' : 'Copy'}
+    <button type="button" className={`copy${done ? ' done' : ''}`} onClick={copy} aria-label={label} data-tip={label}>
+      {done ? <CheckIcon /> : <CopyIcon />}
       <span className="sr-only" aria-live="polite">
         {done ? 'Copied to clipboard' : ''}
       </span>
@@ -104,7 +122,7 @@ function Install({ id }: { id: string }) {
             ))}
           </code>
         </pre>
-        <CopyButton text={INSTALL} label="install commands" />
+        <CopyButton text={INSTALL} />
       </div>
       <div className="install-actions">
         <a className="btn" href={repoHref}>
