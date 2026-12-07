@@ -1,0 +1,27 @@
+# Weekly update pull requests for dependencies and for the pinned GitHub Actions (their SHAs).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directories:
+      - /bindings/node
+      - /bindings/mcp
+      - /site
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]

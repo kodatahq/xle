@@ -30,7 +30,7 @@ jobs:
   release:
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
       - name: Cross-compile toolchain
@@ -39,11 +39,16 @@ jobs:
           command -v cargo-zigbuild || cargo install cargo-zigbuild --locked
           zig version; cargo zigbuild --version
       - name: Build, assemble, smoke test (dry run)
-        run: scripts/dist/publish.sh --repo "${{ inputs.repo }}"
+        # The input goes through the environment, never into the script text.
+        env:
+          REPO: ${{ inputs.repo }}
+        run: |
+          [[ "$REPO" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::repo must be owner/name"; exit 1; }
+          scripts/dist/publish.sh --repo "$REPO"
       - name: Keep the archives and plugin tree on the run
         # Artifact storage counts against the account's billing; not needed to publish.
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: xle-plugin-dist
           path: |
@@ -54,4 +59,7 @@ jobs:
         if: inputs.publish
         env:
           GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
-        run: scripts/dist/publish.sh --repo "${{ inputs.repo }}" --skip-build --yes
+          REPO: ${{ inputs.repo }}
+        run: |
+          [[ "$REPO" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::repo must be owner/name"; exit 1; }
+          scripts/dist/publish.sh --repo "$REPO" --skip-build --yes

@@ -444,6 +444,7 @@ fn evaluate_within(
     limit: std::time::Duration,
 ) -> R<Evaluated> {
     isolated("xle-calc", limit, move || -> Result<Evaluated, String> {
+        xle_core::check_zip_bytes(&bytes).map_err(|e| e.to_string())?;
         let wb = ironcalc::import::load_from_xlsx_bytes(&bytes, "workbook", "en", "UTC")
             .map_err(|e| format!("the evaluator cannot load this workbook: {e}"))?;
         let mut m = ironcalc_base::Model::from_workbook(wb, "en")
@@ -508,6 +509,7 @@ pub(crate) fn sensitivity(
 ) -> R<Sensitivity> {
     let bytes = eval_copy(bytes)?;
     isolated("xle-sensitivity", timeout() + budget, move || -> Result<Sensitivity, String> {
+        xle_core::check_zip_bytes(&bytes).map_err(|e| e.to_string())?;
         let wb = ironcalc::import::load_from_xlsx_bytes(&bytes, "workbook", "en", "UTC")
             .map_err(|e| format!("the evaluator cannot load this workbook: {e}"))?;
         let mut m = ironcalc_base::Model::from_workbook(wb, "en")
@@ -641,13 +643,12 @@ pub(crate) fn untype_blank_cells(xml: &[u8]) -> Option<Vec<u8>> {
 
 /// Evaluation copy with [`untype_blank_cells`] applied to every worksheet.
 fn untype_blank_cells_in(bytes: &[u8], parts: &[String]) -> R<Option<Vec<u8>>> {
-    use std::io::{Read, Write};
+    use std::io::Write;
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes))?;
     let mut fixed: HashMap<String, Vec<u8>> = HashMap::new();
     for p in parts {
         let Ok(mut f) = z.by_name(p) else { continue };
-        let mut v = Vec::with_capacity(f.size() as usize);
-        f.read_to_end(&mut v)?;
+        let v = xle_core::read_entry(&mut f)?;
         if let Some(n) = untype_blank_cells(&v) {
             fixed.insert(p.clone(), n);
         }

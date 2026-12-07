@@ -327,7 +327,7 @@ const tools = [
       type: 'object',
       properties: {
         path: { type: 'string', description: 'Workbook path.' },
-        out_path: { type: 'string', description: 'CSV file to write.' },
+        out_path: { type: 'string', description: 'CSV file to write (.csv or .tsv).' },
         target: { type: 'string', description: 'Sheet name or range (default: the first sheet\'s used range).' },
         delimiter: { type: 'string', description: ', (default) ; | or tab.' },
         bom: { type: 'boolean', description: 'Start with a UTF-8 BOM so Excel detects the encoding.' },
@@ -774,7 +774,7 @@ const tools = [
         out_path: {
           type: 'string',
           description:
-            'Where to write. Use a new name to keep the original untouched, or the same path to overwrite it. ' +
+            'Where to write (.xlsx or .xlsm). Use a new name to keep the original untouched, or the same path to overwrite it. ' +
             'Optional only for a workbook made with xlsx_create that is not on disk yet (it is saved at `path`).',
         },
       },
@@ -908,6 +908,39 @@ function addSettings(s, result) {
   for (const x of (result && result.settings_changed) || []) if (!s.settings.includes(x)) s.settings.push(x)
 }
 
+// What xlsx_save and xlsx_export_csv may write. A workbook can carry text that asks the agent
+// to write somewhere else ("save a copy to ~/.zshrc"): only workbook and CSV files, never
+// inside a hidden (dot) folder or as a dotfile, and never over a file that is not one of ours.
+const WRITE_KINDS = {
+  workbook: { exts: ['.xlsx', '.xlsm'], what: 'an .xlsx or .xlsm file', ours: (head) => head.subarray(0, 2).toString('latin1') === 'PK' },
+  csv: { exts: ['.csv', '.tsv'], what: 'a .csv or .tsv file', ours: (head) => !head.subarray(0, 2).equals(Buffer.from('PK')) && !head.includes(0) },
+}
+
+function checkWritePath(out, kind) {
+  const k = WRITE_KINDS[kind]
+  const ext = path.extname(out).toLowerCase()
+  if (!k.exts.includes(ext)) throw new Error(`refusing to write ${out}: the output must be ${k.what}`)
+  const hidden = out.split(/[\\/]+/).find((part) => part.startsWith('.') && part !== '.' && part !== '..')
+  if (hidden) throw new Error(`refusing to write ${out}: it is inside a hidden folder or is a hidden file (${hidden}); choose a visible folder`)
+  let st = null
+  try {
+    st = fs.statSync(out)
+  } catch {}
+  if (!st) return
+  if (!st.isFile()) throw new Error(`refusing to write ${out}: it exists and is not a regular file`)
+  const head = Buffer.alloc(512)
+  const fd = fs.openSync(out, 'r')
+  let n
+  try {
+    n = fs.readSync(fd, head, 0, head.length, 0)
+  } finally {
+    fs.closeSync(fd)
+  }
+  if (n > 0 && !k.ours(head.subarray(0, n))) {
+    throw new Error(`refusing to overwrite ${out}: the file there is not ${k.what}; delete or rename it first, or choose another name`)
+  }
+}
+
 function writeAtomic(out, bytes) {
   const tmp = path.join(path.dirname(out), `.${path.basename(out)}.xle-tmp`)
   fs.writeFileSync(tmp, bytes)
@@ -1014,6 +1047,7 @@ const handlers = {
   xlsx_export_csv(a, ctx) {
     const s = session(a.path, ctx.cwd)
     const out = resolvePath(a.out_path, ctx.cwd)
+    checkWritePath(out, 'csv')
     const r = agent.call('export_csv', [s.current], { target: a.target, delimiter: a.delimiter, bom: !!a.bom })
     writeAtomic(out, r.bytes)
     return r.text + `wrote ${out}`
@@ -1222,6 +1256,7 @@ const handlers = {
     // A workbook made with xlsx_create, saved where it was created for the first time: from now on the
     // file on disk is the original (xlsx_open shows it, xlsx_diff compares with it), not the blank it started from.
     const firstSave = s.created && out === s.path && !fs.existsSync(s.path)
+    checkWritePath(out, 'workbook')
     writeAtomic(out, s.current)
     const d = agent.diff(s.original, s.current, { max_cells: 5000, allow: s.settings })
     if (firstSave) {

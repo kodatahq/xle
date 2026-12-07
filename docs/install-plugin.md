@@ -75,7 +75,9 @@ What Codex does differently:
   `bin/xle` in the plugin folder (`~/.codex/plugins/cache/xle/xle/<version>/bin/xle`).
   Codex's sandbox lets commands write only the workspace and the temp folder, so when
   `~/.cache/xle-plugin` cannot be written the CLI unpacks its engine into
-  `$TMPDIR/xle-plugin` (about a second, once per version). The MCP server uses Codex's
+  `$TMPDIR/xle-plugin-<uid>`, a folder only you can write to (about a second, once per
+  version); an engine found there is used only when `~/.cache/xle-plugin` cannot be
+  written. The MCP server uses Codex's
   plugin data folder (`~/.codex/plugins/data/`).
 
 Tested with Codex CLI 0.174 in a fresh HOME without SSH: `owner/repo` clones over HTTPS, and
