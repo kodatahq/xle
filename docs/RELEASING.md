@@ -52,9 +52,15 @@ One-time setup, by the owner:
   `release.yml`, environment `release`.
 - Optional: add required reviewers to the `release` environment.
 
+After npm has `@xlehq/mcp`, list it in the official MCP Registry from `server.json` (its
+`name` matches `mcpName` in `bindings/mcp/package.json`): `brew install mcp-publisher`,
+`mcp-publisher login github --token <PAT with read:org>` (the device-flow login cannot
+publish to an org namespace), then `mcp-publisher publish`.
+
 Then: bump `version` in `Cargo.toml` (workspace), `bindings/node/package.json`,
 `bindings/mcp/package.json` (and its `@xlehq/node` dependency),
-`bindings/xle-npm/package.json` (same) and `bindings/python/pyproject.toml`; merge; run
+`bindings/xle-npm/package.json` (same), `bindings/python/pyproject.toml` and `server.json`
+(both `version` fields); merge; run
 **Actions → Release → Run workflow** on `main` with `github_release` and/or `publish`.
 The publish jobs only start after every install test passed. The GitHub release is created
 as a draft; publish it by hand.
