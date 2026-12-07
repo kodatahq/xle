@@ -1,6 +1,7 @@
 {
   "name": "@xlehq/mcp",
   "version": "0.1.0",
+  "mcpName": "io.github.kodatahq/xle",
   "private": true,
   "description": "MCP server (stdio) for lossless Excel edits by AI agents: summary, read_range, set_cells, fill_template, diff, save.",
   "license": "AGPL-3.0-only",

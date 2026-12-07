@@ -243,6 +243,8 @@ for (const f of fs.readdirSync(path.join(ROOT, 'docs/samples'))) {
 }
 if (priv) {
   write('LICENSE', fs.readFileSync(path.join(ROOT, 'LICENSE')))
+  // Plugin directories (e.g. the Codex plugin catalogue) require a security policy next to the plugin.
+  write('SECURITY.md', fs.readFileSync(path.join(ROOT, 'SECURITY.md')))
   for (const { file } of Object.values(assets)) write(`engines/${file}`, fs.readFileSync(path.join(releaseDir, file)))
 }
 
