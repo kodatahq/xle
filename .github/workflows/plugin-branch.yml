@@ -34,6 +34,10 @@ concurrency:
 
 jobs:
   publish:
+    # The plugin branch has no force-push protection (each publish replaces it with one orphan
+    # commit), so only main may publish it: main is protected and needs CI to pass. A manual
+    # run from any other branch or tag is skipped.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
