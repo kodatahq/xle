@@ -1,4 +1,6 @@
-# Per-PR / per-push CI. Public repo: GitHub-hosted macOS runners (free for public repos).
+# Per-PR / per-push CI. Public repo: GitHub-hosted Linux runners (free for public repos).
+# Not macOS: hosted macOS jobs often wait for a machine and GitHub cancels them after
+# ~15 minutes ("not acquired by Runner of type hosted"); ci-cross-os.yml covers macOS.
 # A private copy of this repo can use a self-hosted Mac instead (labels self-hosted, macOS,
 # xle-mac): the runner is picked from the repository's visibility, so a public repo never
 # runs PR code on a self-hosted machine. Jobs that need other OSes live in ci-cross-os.yml.
@@ -26,7 +28,7 @@ jobs:
     name: No third-party mirror domains
     # Never run fork PRs on a self-hosted runner (private repo only).
     if: ${{ !github.event.repository.private || github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -50,13 +52,19 @@ jobs:
   rust:
     name: Rust core (fmt, clippy, test)
     needs: guard
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # All jobs share one workspace on the runner; keep target/ and node_modules/
           # between runs (the free build cache). Tracked files are still reset.
           clean: false
+      - name: Rust build cache (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main writes the cache; PRs restore it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Toolchain
         run: |
           rustup component add rustfmt clippy
@@ -70,11 +78,17 @@ jobs:
   docs:
     name: Docs (consistency, every example runs)
     needs: guard
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
+      - name: Rust build cache (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main writes the cache; PRs restore it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -92,7 +106,7 @@ jobs:
   node:
     name: Node binding + MCP server
     needs: guard
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: bindings/node
@@ -100,6 +114,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
+      - name: Rust build cache (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main writes the cache; PRs restore it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -119,11 +139,17 @@ jobs:
   worker:
     name: Worker trial (wasm build, parity with native)
     needs: guard
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
+      - name: Rust build cache (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main writes the cache; PRs restore it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -148,11 +174,17 @@ jobs:
   plugin-dist:
     name: Public plugin (launcher, engine archive, smoke)
     needs: guard
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
+      - name: Rust build cache (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main writes the cache; PRs restore it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -181,11 +213,17 @@ jobs:
   python:
     name: Python binding
     needs: guard
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
+      - name: Rust build cache (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main writes the cache; PRs restore it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -207,7 +245,7 @@ jobs:
   site:
     name: Landing site (numbers, build)
     needs: guard
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: site
