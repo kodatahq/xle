@@ -629,3 +629,39 @@ test('MCP edit replies: save and diff give the one-line proof to end the reply w
   r = await c.call('xlsx_diff', { path: src, against: path.join(dir, 'out.xlsx') })
   assert.doesNotMatch(r.text, /End your reply/)
 })
+
+test('MCP writes only workbooks and CSV files, never in hidden folders or over other files', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-writes-'))
+  const src = path.join(dir, 'in.xlsx')
+  fs.copyFileSync(FIX, src)
+  const c = client()
+  t.after(() => c.close())
+  await c.call('xlsx_open', { path: src })
+  // Wrong extension, dotfile, hidden folder.
+  for (const out of ['notes.txt', '.zshrc', '.ssh/x.xlsx', 'sub/.config/x.xlsx']) {
+    const r = await c.call('xlsx_save', { path: src, out_path: path.join(dir, out) })
+    assert.ok(r.isError, out)
+    assert.match(r.text, /refusing to write/, out)
+  }
+  let r = await c.call('xlsx_export_csv', { path: src, out_path: path.join(dir, 'x.sh') })
+  assert.ok(r.isError)
+  // An existing file that is not a workbook (or not a CSV) is not overwritten.
+  const fake = path.join(dir, 'fake.xlsx')
+  fs.writeFileSync(fake, 'not a workbook\n')
+  r = await c.call('xlsx_save', { path: src, out_path: fake })
+  assert.match(r.text, /refusing to overwrite/)
+  assert.strictEqual(fs.readFileSync(fake, 'utf8'), 'not a workbook\n')
+  const csvOverWorkbook = path.join(dir, 'book.csv')
+  fs.copyFileSync(FIX, csvOverWorkbook)
+  r = await c.call('xlsx_export_csv', { path: src, out_path: csvOverWorkbook })
+  assert.match(r.text, /refusing to overwrite/)
+  // The normal cases still work, overwriting included.
+  r = await c.call('xlsx_save', { path: src, out_path: path.join(dir, 'out.xlsm') })
+  assert.ok(!r.isError, r.text)
+  r = await c.call('xlsx_save', { path: src, out_path: src })
+  assert.ok(!r.isError, r.text)
+  r = await c.call('xlsx_export_csv', { path: src, out_path: path.join(dir, 'out.csv') })
+  assert.ok(!r.isError, r.text)
+  r = await c.call('xlsx_export_csv', { path: src, out_path: path.join(dir, 'out.csv') })
+  assert.ok(!r.isError, r.text)
+})

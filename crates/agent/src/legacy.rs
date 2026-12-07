@@ -202,6 +202,7 @@ pub fn import(bytes: &[u8]) -> R<(Vec<u8>, Vec<u8>, Value)> {
 
 fn import_inner(bytes: &[u8]) -> R<(Vec<u8>, Vec<u8>, Value)> {
     let k = kind(bytes).ok_or_else(|| E("not a .xls, .xlsb or .ods file".into()))?;
+    xle_core::check_zip_bytes(bytes)?;
     let mut book = open_workbook_auto_from_rs(Cursor::new(bytes.to_vec())).map_err(|e| {
         E(format!(
             "cannot read this {k} file ({e}){}",

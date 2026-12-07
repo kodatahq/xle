@@ -78,7 +78,7 @@
     { "file": "bench/RESULTS.md", "quote": "a median **90% of the original zip parts came out byte-identical**" },
     { "file": "docs/install-plugin.md", "quote": "claude plugin marketplace add kodatahq/xle\nclaude plugin install xle@xle" },
     { "file": "docs/install-plugin.md", "quote": "codex plugin marketplace add kodatahq/xle\ncodex plugin add xle@xle" },
-    { "file": "docs/developers.md", "quote": "claude mcp add xle -- npx -y @xlehq/mcp" },
+    { "file": "docs/developers.md", "quote": "claude mcp add xle -- node \"$PWD/bindings/mcp/server.js\"" },
     { "file": "README.md", "quote": "A commercial licence is available for companies that cannot meet the AGPL's terms, for example to ship xle inside a closed-source product, a hosted service or an agent platform." }
   ]
 }

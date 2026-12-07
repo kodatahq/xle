@@ -88,21 +88,15 @@ Library use: `require('@xlehq/node').agent.{summary,read,set,fill,diff}(bytes, �
 ### Packages (prepared, not published)
 
 Prebuilt for macOS (arm64, x64), Linux (x64, arm64; glibc ≥ 2.17 and musl/Alpine) and
-Windows (x64). The names below are proposed and free on both registries; **none of these
-commands work until the first release** (see [docs/RELEASING.md](RELEASING.md)).
-
-```sh
-claude mcp add xle -- npx -y @xlehq/mcp   # MCP server
-npx -y xle summary report.xlsx            # CLI, Node ≥ 18
-uvx xle summary report.xlsx               # CLI, Python ≥ 3.9
-npm i -g xle                              # or: npm i @xlehq/node (library + `xle`)
-pip install xle                           # `xle` command + `import xle`
-```
+Windows (x64). **None of these packages is published yet**, so there is no npm or PyPI
+command to copy here: until the first release (see [docs/RELEASING.md](RELEASING.md)),
+anything you find under these names on npm or PyPI is not from this project. Install from
+the GitHub repo instead: the [plugin](install-plugin.md), or from a checkout as below.
 
 | Package | Registry | What |
 |---|---|---|
-| `@xlehq/mcp` | npm | MCP server (stdio), `npx -y @xlehq/mcp` |
-| `xle` | npm | `npx xle …` launcher for the CLI |
+| `@xlehq/mcp` | npm | MCP server (stdio) |
+| `xle` | npm | launcher for the CLI |
 | `@xlehq/node` | npm | Node API + `xle` bin; pulls one `@xlehq/node-<platform>` prebuilt addon |
 | `xle` | PyPI | abi3 wheels (one per platform, CPython ≥ 3.9) + sdist; `xle` command |
 

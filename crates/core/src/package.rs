@@ -5,7 +5,7 @@
 
 use crate::error::{Error, Result};
 use std::collections::HashMap;
-use std::io::{Cursor, Read, Write};
+use std::io::{Cursor, Read, Seek, Write};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
@@ -33,6 +33,71 @@ fn key(name: &str) -> String {
     name.to_ascii_lowercase().replace('\\', "/")
 }
 
+/// Default limit on the decompressed size of a package, all parts together: 2 GiB. A real
+/// workbook stays far below it (a 290 MB worksheet is already very large); a zip bomb (a few
+/// MB that unzip to many GB) does not. `XLE_MAX_UNZIPPED_BYTES` sets another limit.
+pub const DEFAULT_MAX_UNZIPPED_BYTES: u64 = 2 << 30;
+
+pub fn max_unzipped_bytes() -> u64 {
+    std::env::var("XLE_MAX_UNZIPPED_BYTES")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or(DEFAULT_MAX_UNZIPPED_BYTES)
+}
+
+fn too_large(limit: u64) -> Error {
+    Error::Refused(format!(
+        "this file unzips to more than {} MB, the limit for a workbook (it may be a zip bomb). \
+         If it is a real workbook, set XLE_MAX_UNZIPPED_BYTES to a higher number of bytes",
+        limit >> 20
+    ))
+}
+
+/// Refuses a zip whose entries declare more decompressed bytes in total than
+/// [`max_unzipped_bytes`]. Reads go through [`read_entry`], which never returns more than an
+/// entry declares, so a forged size cannot get past this check.
+pub fn check_unzipped_size<R: Read + Seek>(z: &mut ZipArchive<R>) -> Result<()> {
+    check_unzipped_size_within(z, max_unzipped_bytes())
+}
+
+fn check_unzipped_size_within<R: Read + Seek>(z: &mut ZipArchive<R>, limit: u64) -> Result<()> {
+    let mut total = 0u64;
+    for i in 0..z.len() {
+        total = total.saturating_add(z.by_index_raw(i)?.size());
+        if total > limit {
+            return Err(too_large(limit));
+        }
+    }
+    Ok(())
+}
+
+/// [`check_unzipped_size`] on raw bytes, before they go to another reader (the formula
+/// evaluator, the .xlsb/.ods importer). Bytes that are not a zip are left to that reader.
+pub fn check_zip_bytes(bytes: &[u8]) -> Result<()> {
+    if !bytes.starts_with(b"PK") {
+        return Ok(());
+    }
+    match ZipArchive::new(Cursor::new(bytes)) {
+        Ok(mut z) => check_unzipped_size(&mut z),
+        Err(_) => Ok(()),
+    }
+}
+
+/// Decompresses one entry, never more than the size it declares.
+pub fn read_entry<R: Read + ?Sized>(f: &mut zip::read::ZipFile<'_, R>) -> Result<Vec<u8>> {
+    let declared = f.size();
+    let mut v = Vec::with_capacity(declared.min(max_unzipped_bytes()).min(64 << 20) as usize);
+    f.by_ref().take(declared.saturating_add(1)).read_to_end(&mut v)?;
+    if v.len() as u64 > declared {
+        return Err(Error::Package(format!(
+            "{} unzips to more bytes than its header says",
+            f.name().unwrap_or_default()
+        )));
+    }
+    Ok(v)
+}
+
 impl Package {
     pub fn open(bytes: Vec<u8>) -> Result<Self> {
         if bytes.starts_with(&[0xD0, 0xCF, 0x11, 0xE0]) {
@@ -43,7 +108,8 @@ impl Package {
             return Err(Error::NotAWorkbook);
         }
         let original_len = bytes.len();
-        let archive = ZipArchive::new(Cursor::new(bytes))?;
+        let mut archive = ZipArchive::new(Cursor::new(bytes))?;
+        check_unzipped_size(&mut archive)?;
         let mut names = Vec::with_capacity(archive.len());
         let mut index = HashMap::new();
         for i in 0..archive.len() {
@@ -73,9 +139,7 @@ impl Package {
                 PartState::Removed => Ok(None),
                 PartState::Original => {
                     let mut f = self.archive.by_index(i)?;
-                    let mut v = Vec::with_capacity(f.size() as usize);
-                    f.read_to_end(&mut v)?;
-                    Ok(Some(v))
+                    Ok(Some(read_entry(&mut f)?))
                 }
             };
         }
@@ -150,5 +214,37 @@ impl Package {
             w.write_all(data)?;
         }
         Ok(w.finish()?.into_inner())
+    }
+}
+
+#[cfg(test)]
+mod limit_tests {
+    use super::*;
+
+    fn zip_of(parts: &[(&str, usize)]) -> Vec<u8> {
+        let mut w = ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, n) in parts {
+            w.start_file(*name, SimpleFileOptions::default().compression_method(CompressionMethod::Deflated)).unwrap();
+            w.write_all(&vec![b' '; *n]).unwrap();
+        }
+        w.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn a_zip_that_unzips_past_the_limit_is_refused() {
+        let bytes = zip_of(&[("a.xml", 600_000), ("b.xml", 600_000)]);
+        assert!(bytes.len() < 20_000, "highly compressible: {} bytes", bytes.len());
+        let mut z = ZipArchive::new(Cursor::new(&bytes[..])).unwrap();
+        assert!(check_unzipped_size_within(&mut z, 2_000_000).is_ok());
+        let err = check_unzipped_size_within(&mut z, 1_000_000).unwrap_err().to_string();
+        assert!(err.contains("zip bomb"), "{err}");
+    }
+
+    #[test]
+    fn read_entry_returns_the_declared_bytes() {
+        let bytes = zip_of(&[("a.xml", 1234)]);
+        let mut z = ZipArchive::new(Cursor::new(&bytes[..])).unwrap();
+        let mut f = z.by_index(0).unwrap();
+        assert_eq!(read_entry(&mut f).unwrap().len(), 1234);
     }
 }
