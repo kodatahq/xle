@@ -15,6 +15,8 @@
 #
 # Needs: rustup targets (added on demand), zig + cargo-zigbuild for Linux/Windows
 # (brew install zig; cargo install cargo-zigbuild --locked).
+# On a Linux host, the host platform alone (CI: --only linux-x64) builds with plain cargo,
+# no zig; that archive is for tests only (its glibc floor is the build machine's).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT=$PWD
@@ -62,6 +64,14 @@ libnode_stub() {
   echo "$ROOT/$dir"
 }
 
+host_triple=$(rustc -vV | sed -n 's/^host: //p')
+# bsdtar (macOS) writes AppleDouble files unless told not to; GNU tar has no such flags.
+if tar --version 2>/dev/null | grep -q bsdtar; then
+  tar_mac_flags=(--no-xattrs --no-mac-metadata)
+else
+  tar_mac_flags=()
+fi
+
 mkdir -p "$out"
 stage="target/dist/stage"
 rm -rf "$stage"
@@ -73,7 +83,11 @@ for plat in "${only[@]}"; do
       cargo build --release --locked -p xle-node -p xle-agent --target "$t"
       addon=libxle_node.dylib exe=xle ;;
     linux-*)
-      cargo zigbuild --release --locked -p xle-node -p xle-agent --target "$t.2.17"
+      if [ "$(uname -s)" = Linux ] && [ "$t" = "$host_triple" ]; then
+        cargo build --release --locked -p xle-node -p xle-agent --target "$t"
+      else
+        cargo zigbuild --release --locked -p xle-node -p xle-agent --target "$t.2.17"
+      fi
       addon=libxle_node.so exe=xle ;;
     win32-*)
       LIBNODE_PATH=$(libnode_stub) cargo zigbuild --release --locked -p xle-node -p xle-agent --target "$t"
@@ -93,7 +107,7 @@ for plat in "${only[@]}"; do
   cp distribution/LICENSE-binary "$d/LICENSE-binary"
   chmod 755 "$d/$exe" "$d/engine/xle.node"
   # ustar, no macOS metadata: the launcher's tar reader accepts only plain files.
-  COPYFILE_DISABLE=1 tar --format ustar --no-xattrs --no-mac-metadata -C "$stage" -czf "$out/$name.tar.gz" "$name"
+  COPYFILE_DISABLE=1 tar --format ustar ${tar_mac_flags[@]+"${tar_mac_flags[@]}"} -C "$stage" -czf "$out/$name.tar.gz" "$name"
   echo "built $out/$name.tar.gz"
 done
 (cd "$out" && shasum -a 256 xle-*.tar.gz > SHA256SUMS && cat SHA256SUMS)

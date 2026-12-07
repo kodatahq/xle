@@ -75,7 +75,7 @@ node --test scripts/dist/*.test.mjs                           # launcher tests (
 public, and refuses an existing release tag. It creates the release before pushing the
 plugin files, so `release.json` never points at a missing archive.
 
-- `ci.yml`, job `plugin-dist` (every PR, Mac runner): launcher tests, host-platform
+- `ci.yml`, job `plugin-dist` (every PR, Linux runner): launcher tests, host-platform
   archive, assembled plugin, one MCP edit through the launcher.
 - `plugin-release.yml` (manual, Mac runner): `publish.sh` dry run for all platforms; with
   `publish` ticked, publishes using the `DIST_REPO_TOKEN` secret (fine-grained token,
