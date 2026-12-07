@@ -335,7 +335,7 @@ jobs:
           python -m venv venv
           bin=venv/bin; [ "$RUNNER_OS" = Windows ] && bin=venv/Scripts
           "$bin/python" -m pip install -q --no-index --only-binary :all: --find-links art/wheels xle
-          "$bin/python" -m pip list 2>/dev/null | grep -i xlsx
+          "$bin/python" -m pip list 2>/dev/null | grep -iE "^xle "
           "$bin/xle" summary "$FIXTURE"
           "$bin/python" -c "import xle,sys; wb=xle.open(open(sys.argv[1],'rb').read()); print('python API ok:', len(wb.sheet_names), 'sheets')" "$FIXTURE"
           uvx --no-index --find-links art/wheels xle summary "$FIXTURE" | head -3
