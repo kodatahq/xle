@@ -401,7 +401,7 @@ Write a sheet or range of a workbook (including unsaved edits) to a CSV file: sa
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `path` | string | yes | Workbook path. |
-| `out_path` | string | yes | CSV file to write. |
+| `out_path` | string | yes | CSV file to write (.csv or .tsv). |
 | `target` | string |  | Sheet name or range (default: the first sheet's used range). |
 | `delimiter` | string |  | , (default) ; \| or tab. |
 | `bom` | boolean |  | Start with a UTF-8 BOM so Excel detects the encoding. |
@@ -475,4 +475,4 @@ Write the workbook with its staged edits to out_path (pass the same path as `pat
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `path` | string | yes | Workbook path (as opened). |
-| `out_path` | string |  | Where to write. Use a new name to keep the original untouched, or the same path to overwrite it. Optional only for a workbook made with xlsx_create that is not on disk yet (it is saved at `path`). |
+| `out_path` | string |  | Where to write (.xlsx or .xlsm). Use a new name to keep the original untouched, or the same path to overwrite it. Optional only for a workbook made with xlsx_create that is not on disk yet (it is saved at `path`). |

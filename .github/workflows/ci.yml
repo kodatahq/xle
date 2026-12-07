@@ -28,16 +28,16 @@ jobs:
     if: ${{ !github.event.repository.private || github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - if: runner.environment == 'github-hosted'
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: No cloudns mirror domains
         # A GitHub mirror on a cloudns domain once leaked in from a search result.
         # The pattern is written as cloudns[.]ch so this file does not match itself.
@@ -52,7 +52,7 @@ jobs:
     needs: guard
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # All jobs share one workspace on the runner; keep target/ and node_modules/
           # between runs (the free build cache). Tracked files are still reset.
@@ -72,16 +72,16 @@ jobs:
     needs: guard
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - if: runner.environment == 'github-hosted'
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: One description everywhere, every CLI command and MCP tool documented, links
         run: node scripts/docs/check-docs.mjs
       - name: Build the CLI
@@ -97,16 +97,16 @@ jobs:
       run:
         working-directory: bindings/node
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - if: runner.environment == 'github-hosted'
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: Toolchain
         run: node --version; npm --version; cargo --version
       - run: npm ci --no-audit --no-fund
@@ -121,16 +121,16 @@ jobs:
     needs: guard
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - if: runner.environment == 'github-hosted'
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: Toolchain
         run: |
           rustup target add wasm32-unknown-unknown
@@ -150,16 +150,16 @@ jobs:
     needs: guard
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - if: runner.environment == 'github-hosted'
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: Launcher tests
         run: node --test scripts/dist/*.test.mjs
       - name: Build this platform's engine archive, assemble the plugin, run one MCP edit
@@ -183,16 +183,16 @@ jobs:
     needs: guard
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","macOS","xle-mac"]') || 'macos-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - if: runner.environment == 'github-hosted'
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: Build and test
         # uv provides Python 3.12 without sudo (python-build-standalone from github.com);
         # maturin and pytest come from pypi.org.
@@ -212,16 +212,16 @@ jobs:
       run:
         working-directory: site
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: false
       - name: Toolchains (GitHub-hosted)
         if: runner.environment == 'github-hosted'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - if: runner.environment == 'github-hosted'
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - run: node --version
       - run: npm ci --no-audit --no-fund
         env:

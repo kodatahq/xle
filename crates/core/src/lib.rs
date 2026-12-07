@@ -45,6 +45,7 @@ pub use create::{blank_xlsx, check_defined_name};
 pub use delete::DeleteReport;
 pub use error::{Error, Result};
 pub use layout::ColChange;
+pub use package::{check_unzipped_size, check_zip_bytes, max_unzipped_bytes, read_entry, DEFAULT_MAX_UNZIPPED_BYTES};
 pub use rename::RenameReport;
 pub use sheet::{Cell, CellValue};
 pub use structure::{PivotCacheDef, PivotSource, TableDef};

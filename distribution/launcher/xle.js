@@ -409,15 +409,46 @@ function startBackgroundBuild() {
 // Installed engine, else the prebuilt archive; with `build`, fall back to a source build.
 // A sandboxed shell (Codex runs commands with writes limited to the workspace and the temp
 // dir) cannot create ~/.cache/xle-plugin: the CLI then keeps its engine in the temp dir.
-const tmpDataDir = () => path.join(os.tmpdir(), 'xle-plugin')
+// The temp dir can be shared by every user of the machine (/tmp on Linux): the folder name
+// carries the uid, and it is used only when this user owns it and nobody else can write to
+// it, so another user cannot plant an engine there for us to run.
+const tmpDataDir = () =>
+  path.join(os.tmpdir(), typeof process.getuid === 'function' ? `xle-plugin-${process.getuid()}` : 'xle-plugin')
 const unwritable = (e) => ['EPERM', 'EACCES', 'EROFS'].includes(e && e.code)
+
+function trustedTmpDataDir() {
+  const dir = tmpDataDir()
+  try {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+  } catch {}
+  if (typeof process.getuid !== 'function') return true // Windows: %TEMP% is per user
+  try {
+    const st = fs.lstatSync(dir)
+    return st.isDirectory() && st.uid === process.getuid() && (st.mode & 0o022) === 0
+  } catch {
+    return false
+  }
+}
+
+// True when the normal data dir can be created and written.
+function dataDirWritable() {
+  try {
+    fs.mkdirSync(dataDir(), { recursive: true })
+    fs.accessSync(dataDir(), fs.constants.W_OK)
+    return true
+  } catch (e) {
+    if (unwritable(e)) return false
+    throw e
+  }
+}
 
 async function ensureEngine(log = () => {}, { build = false } = {}) {
   const dir = installedDir()
   if (isInstalled(dir)) return dir
   if (!dataFallback && dataDir() !== tmpDataDir()) {
     const tmpDir = path.join(tmpDataDir(), path.basename(dir))
-    if (isInstalled(tmpDir)) {
+    // Only when the data dir cannot be written (a sandboxed shell), never in its place.
+    if (isInstalled(tmpDir) && !dataDirWritable() && trustedTmpDataDir()) {
       dataFallback = tmpDataDir()
       return tmpDir
     }
@@ -426,6 +457,7 @@ async function ensureEngine(log = () => {}, { build = false } = {}) {
     return await installPrebuilt(dir, log)
   } catch (e) {
     if (unwritable(e) && !dataFallback && dataDir() !== tmpDataDir()) {
+      if (!trustedTmpDataDir()) throw new Error(`cannot write ${dataDir()} (${e.code}), and ${tmpDataDir()} is not a private folder of this user`)
       log(`xle: cannot write ${dataDir()} (${e.code}); using ${tmpDataDir()}`)
       dataFallback = tmpDataDir()
       return ensureEngine(log, { build })

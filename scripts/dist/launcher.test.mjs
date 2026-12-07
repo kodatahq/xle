@@ -153,11 +153,46 @@ test('a data dir that cannot be written (Codex sandbox): the engine goes to the 
   const run = () => execFileSync(process.execPath, [path.join(d, 'launcher/xle.js'), 'cli', 'summary', 'a.xlsx'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
   try {
     const fetched = execFileSync(process.execPath, [path.join(d, 'launcher/xle.js'), 'fetch'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-    assert.strictEqual(fetched, path.join(tmp, 'xle-plugin', `engine-9.9.9+abc1234-${key}`))
+    assert.strictEqual(fetched, path.join(tmp, process.getuid ? `xle-plugin-${process.getuid()}` : 'xle-plugin', `engine-9.9.9+abc1234-${key}`))
     fs.chmodSync(path.join(fetched, 'xle'), 0o755) // the test archive does not keep modes
     // The next run reuses it without trying the data dir again.
     fs.rmSync(path.join(d, 'engines'), { recursive: true })
     assert.strictEqual(run(), 'fake-xle summary a.xlsx\n')
+  } finally {
+    fs.chmodSync(locked, 0o700)
+  }
+})
+
+test('an engine planted in the temp dir is never run', { skip: process.platform === 'win32' }, () => {
+  const tgz = tarball({ 'xle-9.9.9-x/xle': '#!/bin/sh\necho real-xle\n', 'xle-9.9.9-x/mcp/start.js': "process.stdout.write('real\\n')\n" })
+  const sha = createRequire(import.meta.url)('node:crypto').createHash('sha256').update(tgz).digest('hex')
+  const key = `${process.platform}-${process.arch}`
+  const d = pluginTree({ version: '9.9.9+abc1234', repo: 'example/xle', assets: { [key]: { file: 'e.tar.gz', sha256: sha, path: 'engines/e.tar.gz' } } })
+  fs.mkdirSync(path.join(d, 'engines'))
+  fs.writeFileSync(path.join(d, 'engines/e.tar.gz'), tgz)
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-tmp-'))
+  const name = process.getuid ? `xle-plugin-${process.getuid()}` : 'xle-plugin'
+  // Someone else's engine, ready to run, in the temp dir (under the old shared name too).
+  for (const n of [name, 'xle-plugin']) {
+    const planted = path.join(tmp, n, `engine-9.9.9+abc1234-${key}`)
+    fs.mkdirSync(path.join(planted, 'mcp'), { recursive: true })
+    fs.writeFileSync(path.join(planted, '.verified'), '')
+    fs.writeFileSync(path.join(planted, 'mcp/start.js'), "process.stdout.write('planted\\n')\n")
+  }
+  const run = (data) =>
+    execFileSync(process.execPath, [path.join(d, 'launcher/xle.js')], {
+      env: { ...process.env, XLE_DATA: data, XLE_BUNDLE: '', TMPDIR: tmp },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+  // A writable data dir: the shipped, checked archive is installed there; the temp dir is ignored.
+  assert.strictEqual(run(fs.mkdtempSync(path.join(os.tmpdir(), 'xle-data-'))), 'real\n')
+  // A data dir that cannot be written, and a temp folder other users can write to: refused.
+  const locked = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-ro-'))
+  fs.chmodSync(locked, 0o500)
+  fs.chmodSync(path.join(tmp, name), 0o777)
+  try {
+    assert.doesNotMatch(run(path.join(locked, 'data')), /planted/)
   } finally {
     fs.chmodSync(locked, 0o700)
   }

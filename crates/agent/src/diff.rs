@@ -20,6 +20,7 @@ type Zip<'a> = zip::ZipArchive<Cursor<&'a [u8]>>;
 
 fn entries(bytes: &[u8]) -> R<(Zip<'_>, Vec<Entry>)> {
     let mut z = zip::ZipArchive::new(Cursor::new(bytes))?;
+    xle_core::check_unzipped_size(&mut z)?;
     let mut out = vec![];
     for i in 0..z.len() {
         let mut f = z.by_index_raw(i)?;
@@ -33,9 +34,7 @@ fn entries(bytes: &[u8]) -> R<(Zip<'_>, Vec<Entry>)> {
 
 fn content(z: &mut Zip<'_>, name: &str) -> R<Vec<u8>> {
     let mut f = z.by_name(name)?;
-    let mut v = Vec::with_capacity(f.size() as usize);
-    f.read_to_end(&mut v)?;
-    Ok(v)
+    Ok(xle_core::read_entry(&mut f)?)
 }
 
 /// Smallest differing window between two byte strings, with a little context.
