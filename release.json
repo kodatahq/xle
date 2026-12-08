@@ -1,0 +1,35 @@
+{
+  "version": "0.1.0+c3fa8c2",
+  "repo": "kodatahq/xle",
+  "assets": {
+    "darwin-arm64": {
+      "file": "xle-0.1.0-darwin-arm64.tar.gz",
+      "sha256": "6a5f41c5337333722bcbb1aea379ec9310fa5dd72c177d8921bff74c4c3b7f25",
+      "path": "engines/xle-0.1.0-darwin-arm64.tar.gz"
+    },
+    "darwin-x64": {
+      "file": "xle-0.1.0-darwin-x64.tar.gz",
+      "sha256": "c348b8cdf2bb65d1492a7843268879a22211da383e5b88d4a6c68ccaae3b565d",
+      "path": "engines/xle-0.1.0-darwin-x64.tar.gz"
+    },
+    "linux-x64": {
+      "file": "xle-0.1.0-linux-x64.tar.gz",
+      "sha256": "ab9ca2e49e7ef7407c180fe4a1180d98805585ff52f9193a72bdd51540243e2a",
+      "path": "engines/xle-0.1.0-linux-x64.tar.gz"
+    },
+    "linux-arm64": {
+      "file": "xle-0.1.0-linux-arm64.tar.gz",
+      "sha256": "76affa4d3bd9d8d507d2e3d5a08bce7c0adcb3dff172bf9b5ca76d102fcf15f7",
+      "path": "engines/xle-0.1.0-linux-arm64.tar.gz"
+    },
+    "win32-x64": {
+      "file": "xle-0.1.0-win32-x64.tar.gz",
+      "sha256": "505bb350695fb0d1bd126b0d23ccac38fbf6fc56ed2f67e0fbc230a74fd66349",
+      "path": "engines/xle-0.1.0-win32-x64.tar.gz"
+    }
+  },
+  "source": {
+    "repo": "kodatahq/xle",
+    "commit": "c3fa8c24b4e04cf69b7d6cfe00a976eba7213d83"
+  }
+}

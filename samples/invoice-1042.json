@@ -1,0 +1,9 @@
+{
+  "InvoiceNo": "INV-1042",
+  "InvoiceDate": {"date": "2026-11-30"},
+  "CustomerName": "Northwind Traders",
+  "CustomerAddress": "12 Harbour Road, Bristol",
+  "Lines[Description]": ["Desk lamp", "Monitor arm", "Installation (hours)"],
+  "Lines[Qty]": [4, 2, 3],
+  "Lines[Unit price]": [29, 79, 45]
+}
