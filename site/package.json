@@ -12,7 +12,7 @@
     "check-charts": "node ../bench/charts/make-charts.mjs --check"
   },
   "dependencies": {
-    "motion": "15.0.1",
+    "motion": "15.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -21,7 +21,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "typescript": "5.9.3",
-    "vite": "8.4.1",
-    "wrangler": "4.171.1"
+    "vite": "8.4.2",
+    "wrangler": "4.173.1"
   }
 }
