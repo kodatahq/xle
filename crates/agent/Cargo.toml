@@ -22,7 +22,7 @@ memchr = "2"
 ironcalc = "0.9.1"
 ironcalc_base = "0.9.1"
 # Reads legacy .xls, .xlsb and .ods for `xle import` (MIT).
-calamine = { version = "0.39", features = ["picture"] }
+calamine = { version = "0.40", features = ["picture"] }
 
 # wasm32 (Cloudflare Worker trial): std::time::Instant panics there; this maps to the JS clock.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
