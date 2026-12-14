@@ -362,7 +362,7 @@ jobs:
         run: |
           mkdir xlebin && cd xlebin
           f=$(ls ../art/xle/xle-*-${{ matrix.xle_target }}.*)
-          case "$f" in *.zip) unzip -q "$f" ;; *) tar xzf "$f" ;; esac
+          case "$f" in *.zip) python -m zipfile -e "$f" . ;; *) tar xzf "$f" ;; esac
           ./xle-*/xle summary "../$FIXTURE"
 
       - name: musl (Alpine) and version floors (Node 18, Python 3.9) in containers
