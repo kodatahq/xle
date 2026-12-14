@@ -345,7 +345,7 @@ jobs:
 
       - name: MCP Bundle (Smithery) runs from its own files
         run: |
-          mkdir mcpb && (cd mcpb && unzip -q ../art/mcpb/xle-*.mcpb 2>/dev/null || tar -xf ../art/mcpb/xle-*.mcpb)
+          python -m zipfile -e art/mcpb/xle-*.mcpb mcpb
           node scripts/release/mcp-smoke.mjs "$FIXTURE" -- node mcpb/server/index.js
 
       - name: pip install from wheel, xle; uvx xle
