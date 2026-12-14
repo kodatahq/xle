@@ -12,9 +12,14 @@
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "@xlehq/mcp",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "xle",
       "version": "0.1.0",
-      "transport": { "type": "stdio" }
+      "runtimeHint": "npx",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        { "type": "positional", "value": "mcp", "description": "Start the MCP server (stdio)." }
+      ]
     }
   ]
 }

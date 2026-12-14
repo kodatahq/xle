@@ -10,7 +10,7 @@ published unless someone runs that workflow by hand on `main` with `publish` tic
 | `@xlehq/node-<platform>` (npm, one `.node` each) | `linux-x64-gnu`, `linux-arm64-gnu` (glibc ≥ 2.17), `linux-x64-musl`, `linux-arm64-musl`, `darwin-arm64`, `darwin-x64`, `win32-x64-msvc` | `napi build` (`--use-napi-cross` for glibc, `-x`/zig for musl); layout from `napi create-npm-dirs` |
 | `@xlehq/node` (npm) | all | JS API, generated loader, `xle` bin; `optionalDependencies` on the 7 platform packages, so npm installs only the matching one |
 | `@xlehq/mcp` (npm) | all | MCP server; depends on `@xlehq/node` |
-| `xle` (npm) | all | `npx xle …` launcher; depends on `@xlehq/node` |
+| `xle` (npm) | all | `npx xle …` launcher and `npx xle mcp` (MCP server); depends on `@xlehq/node` and `@xlehq/mcp`; carries `mcpName` for the MCP Registry |
 | `xle` (PyPI) | manylinux2014 x86_64/aarch64, musllinux_1_2 x86_64/aarch64, macOS x86_64/arm64, Windows x64, + sdist | maturin, abi3 (`cp39-abi3`): one wheel per platform for every CPython ≥ 3.9 |
 | `xle-<version>-<target>.tar.gz` / `.zip` | `x86_64`/`aarch64-unknown-linux-musl` (static), `aarch64`/`x86_64-apple-darwin`, `x86_64-pc-windows-msvc` (static CRT) | `cargo build -p xle-agent --bin xle`; attached to a GitHub release **draft** |
 
@@ -34,7 +34,7 @@ checkout fails; the staged copies drop it.
      `xle`), Node 18 on Debian bullseye, Python 3.9 on Debian bullseye.
    - Linux x64 also stages the tarballs on a throwaway registry on `127.0.0.1` (verdaccio,
      our names never proxied to npmjs.org) and runs the real thing from an empty directory:
-     `npx -y xle`, `npx -y -p @xlehq/node xle`, `npx -y @xlehq/mcp`
+     `npx -y xle`, `npx -y -p @xlehq/node xle`, `npx -y @xlehq/mcp`, `npx -y xle mcp`
      (`scripts/release/npx-registry-smoke.sh`).
 
 Artifacts stay on the workflow run for 7 days (`npm-tarballs`, `wheels-*`, `xle-*`,
@@ -52,10 +52,10 @@ One-time setup, by the owner:
   `release.yml`, environment `release`.
 - Optional: add required reviewers to the `release` environment.
 
-After npm has `@xlehq/mcp`, list it in the official MCP Registry from `server.json` (its
-`name` matches `mcpName` in `bindings/mcp/package.json`): `brew install mcp-publisher`,
-`mcp-publisher login github --token <PAT with read:org>` (the device-flow login cannot
-publish to an org namespace), then `mcp-publisher publish`.
+After npm has `xle`, list it in the MCP Registry, Smithery and the other directories:
+step by step in [LISTINGS.md](LISTINGS.md). The `package` job also builds the MCP Bundle
+for Smithery (`mcpb` artifact, `scripts/release/build-mcpb.mjs`), and each install test
+runs it.
 
 Then: bump `version` in `Cargo.toml` (workspace), `bindings/node/package.json`,
 `bindings/mcp/package.json` (and its `@xlehq/node` dependency),

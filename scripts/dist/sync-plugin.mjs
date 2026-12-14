@@ -153,9 +153,14 @@ const files = {
       'com.openai': {
         interface: {
           displayName: 'xle',
-          shortDescription: 'Edit Excel workbooks without breaking them',
+          // The OpenAI plugin directory caps the subtitle at 30 characters.
+          shortDescription: 'Edit Excel without breaking it',
           longDescription: SENTENCE,
           developerName: 'kodatahq',
+          websiteURL: 'https://xle.mrpt.dev/',
+          privacyPolicyURL: 'https://github.com/kodatahq/xle/blob/main/docs/privacy.md',
+          composerIcon: './assets/icon.png',
+          logo: './assets/icon.png',
           category: 'Productivity',
           capabilities: ['Read', 'Write'],
           defaultPrompt: [
@@ -228,6 +233,9 @@ for (const c of fs.readdirSync(path.join(ROOT, 'commands'))) {
   write(`commands/${c}`, fs.readFileSync(path.join(ROOT, 'commands', c), 'utf8'))
 }
 write('README.md', readme())
+// Listing icon: the Claude plugin directory reads .claude-plugin/icon.png (512 to 2048 px square PNG),
+// the agent-plugins manifest points at assets/icon.png.
+for (const rel of ['.claude-plugin/icon.png', 'assets/icon.png']) write(rel, fs.readFileSync(path.join(ROOT, 'distribution', 'icon.png')))
 // Claude Code hooks: the one-time welcome after install (same files as the dev plugin).
 for (const rel of ['hooks/hooks.json', 'hooks/welcome.js']) write(rel, fs.readFileSync(path.join(ROOT, rel)))
 const copied = ['launcher/xle.js', 'bin/xle', 'bin/xle.cmd', 'scripts/smoke.mjs', '.gitignore']
