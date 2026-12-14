@@ -238,6 +238,13 @@ jobs:
           name: npm-tarballs
           path: dist/npm/
           retention-days: 7
+      - name: MCP Bundle for Smithery (no publish)
+        run: node scripts/release/build-mcpb.mjs --tarballs dist/npm --out "dist/mcpb/xle-$(node -p "require('./bindings/xle-npm/package.json').version").mcpb"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mcpb
+          path: dist/mcpb/
+          retention-days: 7
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: wheels-linux-x64-gnu
@@ -317,8 +324,12 @@ jobs:
           pattern: xle-*
           merge-multiple: true
           path: art/xle
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: mcpb
+          path: art/mcpb
 
-      - name: npm install from tarballs, npx xle, npx @xlehq/mcp
+      - name: npm install from tarballs, npx xle, npx xle mcp, npx @xlehq/mcp
         run: |
           mkdir app && cd app && npm init -y >/dev/null
           npm install --no-audit --no-fund \
@@ -329,6 +340,13 @@ jobs:
           npx --no-install xle summary "../$FIXTURE"
           node -e "const xe=require('@xlehq/node'),fs=require('fs');const wb=xe.open(fs.readFileSync(process.argv[1]));console.log('node API ok:',wb.sheetNames.length,'sheets')" "../$FIXTURE"
           node ../scripts/release/mcp-smoke.mjs "../$FIXTURE" -- npx --no-install @xlehq/mcp
+          node ../scripts/release/mcp-smoke.mjs "../$FIXTURE" -- npx --no-install xle mcp
+          node ../scripts/release/mcp-smoke.mjs "../$FIXTURE" -- node node_modules/xle/xle.js mcp
+
+      - name: MCP Bundle (Smithery) runs from its own files
+        run: |
+          mkdir mcpb && (cd mcpb && unzip -q ../art/mcpb/xle-*.mcpb 2>/dev/null || tar -xf ../art/mcpb/xle-*.mcpb)
+          node scripts/release/mcp-smoke.mjs "$FIXTURE" -- node mcpb/server/index.js
 
       - name: pip install from wheel, xle; uvx xle
         run: |

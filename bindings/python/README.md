@@ -11,3 +11,7 @@ print(text)
 result, text, new = xle.agent_call("set", [data], json.dumps({"edits": [{"cell": "Summary!B2", "value": 42}]}))
 open("report.out.xlsx", "wb").write(new)
 ```
+
+The MCP server for agents ships on npm: `npx -y xle mcp` (see the repository README).
+
+<!-- MCP Registry ownership marker: mcp-name: io.github.kodatahq/xle -->

@@ -1,0 +1,28 @@
+{
+  "manifest_version": "0.3",
+  "name": "xle",
+  "display_name": "xle",
+  "version": "0.0.0",
+  "description": "Edit Excel files (.xlsx, .xlsm) without breaking them: only the cells you ask for change.",
+  "long_description": "xle edits Excel files (.xlsx, .xlsm) without breaking them: it changes only the cells you ask for, keeps charts, pivot tables, macros and formatting exactly as they were, and shows you what changed. Open and summarise a workbook, read ranges, set cells and fill templates, add rows, sheets, tables, charts, notes and links, recalculate formulas, check a model for mistakes, compare two versions, and create new workbooks from scratch or from CSV. Runs locally: no Excel, no account, files never leave your machine.",
+  "author": { "name": "kodatahq", "url": "https://github.com/kodatahq" },
+  "repository": { "type": "git", "url": "https://github.com/kodatahq/xle.git" },
+  "homepage": "https://xle.mrpt.dev/",
+  "documentation": "https://github.com/kodatahq/xle/blob/main/docs/reference/mcp-tools.md",
+  "support": "https://github.com/kodatahq/xle/issues",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"]
+    }
+  },
+  "tools_generated": true,
+  "keywords": ["excel", "xlsx", "spreadsheet", "lossless", "mcp"],
+  "license": "AGPL-3.0-only",
+  "compatibility": {
+    "platforms": ["darwin", "linux", "win32"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}

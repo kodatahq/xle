@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Real `npx -y @xlehq/mcp` / `npx -y xle` from an empty directory, against a throwaway
+# Real `npx -y @xlehq/mcp` / `npx -y xle` / `npx -y xle mcp` from an empty directory, against a throwaway
 # registry on localhost that holds the dry-run tarballs. Nothing is published anywhere else.
 #   scripts/release/npx-registry-smoke.sh TARBALL_DIR FIXTURE
 set -euo pipefail
@@ -31,3 +31,5 @@ echo "--- npx -y -p @xlehq/node xle summary"
 npx -y --registry "$reg" -p @xlehq/node xle summary "$fixture" | head -3
 echo "--- npx -y @xlehq/mcp"
 node "$here/mcp-smoke.mjs" "$fixture" -- npx -y --registry "$reg" @xlehq/mcp
+echo "--- npx -y xle mcp"
+node "$here/mcp-smoke.mjs" "$fixture" -- npx -y --registry "$reg" xle mcp

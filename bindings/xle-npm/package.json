@@ -2,14 +2,18 @@
   "name": "xle",
   "version": "0.1.0",
   "private": true,
-  "description": "xle: lossless Excel reads and edits from the command line (`npx xle summary report.xlsx`). Thin launcher for @xlehq/node.",
+  "mcpName": "io.github.kodatahq/xle",
+  "description": "xle edits Excel files (.xlsx, .xlsm) without breaking them: CLI (`npx xle summary report.xlsx`) and MCP server (`npx xle mcp`). Thin launcher for @xlehq/node and @xlehq/mcp.",
   "license": "AGPL-3.0-only",
+  "homepage": "https://xle.mrpt.dev/",
   "repository": { "type": "git", "url": "git+https://github.com/kodatahq/xle.git", "directory": "bindings/xle-npm" },
+  "bugs": { "url": "https://github.com/kodatahq/xle/issues" },
   "bin": { "xle": "xle.js" },
   "files": ["xle.js", "README.md"],
   "dependencies": {
+    "@xlehq/mcp": "0.1.0",
     "@xlehq/node": "0.1.0"
   },
-  "keywords": ["excel", "xlsx", "cli", "agent", "lossless"],
+  "keywords": ["excel", "xlsx", "cli", "mcp", "mcp-server", "agent", "lossless"],
   "engines": { "node": ">= 18" }
 }
