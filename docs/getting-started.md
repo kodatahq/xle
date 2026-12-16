@@ -57,8 +57,9 @@ Then ask about your own files in plain words, with their paths: "What's in
 - `/xle:summary /path/to/workbook.xlsx`: what the workbook holds, sheet by sheet.
 - `/xle:check /path/to/model.xlsx`: formula errors and likely bugs, without changing it.
 
-The plugin also puts the `xle` command on the PATH of Claude's Bash tool (not of your own
-terminal: for that, see [the command-line tool](#the-xle-command-line-tool)).
+The plugin also brings the `xle` command-line tool, which Claude runs through the plugin's
+launcher (`node <plugin folder>/launcher/xle.js cli …`). To use `xle` in your own terminal,
+see [the command-line tool](#the-xle-command-line-tool).
 
 Update: `claude plugin marketplace update xle && claude plugin update xle@xle`.
 Remove: `claude plugin uninstall xle@xle && claude plugin marketplace remove xle`.
@@ -134,8 +135,8 @@ input file unless you pass `--in-place`.
 Update: `git -C ~/.xle fetch --depth 1 origin plugin && git -C ~/.xle reset --hard FETCH_HEAD`.
 Remove: `rm -rf ~/.xle ~/.local/bin/xle ~/.cache/xle-plugin`.
 
-On Windows, run the same two install commands in PowerShell; `setup` tells you which
-folder to add to your PATH (it holds `xle.cmd`).
+On Windows, run the same two install commands in PowerShell; `setup` writes `xle.cmd` to
+`%USERPROFILE%\.local\bin` and tells you if that folder is not on your PATH yet.
 
 ## The MCP server in another app
 

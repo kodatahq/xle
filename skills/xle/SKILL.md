@@ -32,10 +32,10 @@ Two equivalent interfaces:
   `xlsx_read_range {path, target}`, `xlsx_find {path, terms: ["…"]}`,
   `xlsx_set_cells {path, edits: [{cell: "Sheet!B4", value}]}`, `xlsx_diff {path}`, `xlsx_save {path, out_path}`.
 - **CLI** `xle` (no network, no root). Add `--json` for machine-readable output, and
-  `xle COMMAND --help` for one command. If `xle` is not on PATH (Codex), the plugin carries
-  it: `bin/xle` in the plugin folder, two folders up from this SKILL.md (e.g.
-  `~/.codex/plugins/cache/xle/xle/<version>/bin/xle`). Run that path instead of searching
-  for it. Without the plugin, install it from the
+  `xle COMMAND --help` for one command. If `xle` is not on PATH, the plugin carries it:
+  run `node "<plugin folder>/launcher/xle.js" cli …`, where the plugin folder is two folders
+  up from this SKILL.md (e.g. `~/.codex/plugins/cache/xle/xle/<version>`). Run that path
+  instead of searching for it. Without the plugin, install it from the
   repo's `plugin` branch (prebuilt, Node ≥ 18, no Rust):
   `git clone --depth 1 --branch plugin https://github.com/kodatahq/xle.git ~/.xle && node ~/.xle/launcher/xle.js setup`.
   The npm and PyPI packages are prepared but not published: `npx xle` and `pip install xle`

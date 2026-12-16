@@ -36,8 +36,12 @@ const repo = priv ? SOURCE_REPO : arg('--repo')
 const releaseDir = arg('--release')
 const out = arg('--out')
 const partial = process.argv.includes('--partial')
-if (!repo || !releaseDir || !out || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
-  console.error('usage: sync-plugin.mjs (--branch | --repo OWNER/NAME) --release DIR --out DIR')
+// Plugin branch: the GitHub release of this repo that holds the engine archives (made by
+// scripts/dist/publish-branch.sh), and the engine build id the launcher keys its cache by.
+const tag = arg('--tag')
+const engine = arg('--engine')
+if (!repo || !releaseDir || !out || !/^[\w.-]+\/[\w.-]+$/.test(repo) || (priv && (!tag || !engine))) {
+  console.error('usage: sync-plugin.mjs (--branch --tag TAG --engine ID | --repo OWNER/NAME) --release DIR --out DIR')
   process.exit(2)
 }
 if (!priv && repo.toLowerCase() === SOURCE_REPO) {
@@ -69,7 +73,8 @@ for (const p of PLATFORMS) {
     if (partial) continue
     throw new Error(`${file} missing from ${releaseDir}/SHA256SUMS`)
   }
-  assets[p] = priv ? { file, sha256, path: `engines/${file}` } : { file, sha256 }
+  // Downloaded from the release on first run, never shipped: the plugin stays small.
+  assets[p] = { file, sha256 }
 }
 
 // User-facing texts, shared with the manifests at the root of this repo.
@@ -84,7 +89,7 @@ const LICENSE = priv ? 'AGPL-3.0-only' : 'SEE LICENSE IN LICENSE-binary'
 const url = `https://github.com/${repo}`
 
 const release = priv
-  ? { version: pluginVersion, repo, assets, source: { repo, commit } }
+  ? { version: pluginVersion, engine, repo, tag, assets, source: { repo, commit } }
   : { version, tag: `v${version}`, repo, assets }
 
 const files = {
@@ -192,9 +197,11 @@ function publicSkill() {
   const end = src.indexOf('\n## Workflow')
   if (start < 0 || end < start) throw new Error('skills/xle/SKILL.md: CLI/MCP setup bullets not found; update sync-plugin.mjs')
   const replacement = [
-    '- **CLI** `xle` (no network, no root) comes with this plugin. Add `--json` for',
-    '  machine-readable output. In Claude Code it is on the Bash tool\'s PATH; elsewhere run',
-    '  `node "<plugin folder>/launcher/xle.js" cli …`. The first run downloads the engine.',
+    '- **CLI** `xle` (no root) comes with this plugin. In this guide `xle` stands for',
+    '  `node "${CLAUDE_PLUGIN_ROOT}/launcher/xle.js" cli` (in Codex, put the plugin\'s folder in',
+    '  place of `${CLAUDE_PLUGIN_ROOT}`); if `xle` is on the PATH (`xle.js setup`), use that.',
+    '  Add `--json` for machine-readable output. The first run downloads the engine (about',
+    '  9 MB, checksum-pinned) from the xle GitHub release; after that it works offline.',
     '- **MCP server**: this plugin starts it. Pass absolute workbook paths: the server\'s',
     '  working directory depends on the host.',
     '',
@@ -213,6 +220,7 @@ function readme() {
     .replaceAll('{{VERSION}}', version)
     .replaceAll('{{PLUGIN_VERSION}}', pluginVersion)
     .replaceAll('{{COMMIT}}', commit || '')
+    .replaceAll('{{TAG}}', tag || `v${version}`)
 }
 
 // Write the tree.
@@ -238,7 +246,8 @@ write('README.md', readme())
 for (const rel of ['.claude-plugin/icon.png', 'assets/icon.png']) write(rel, fs.readFileSync(path.join(ROOT, 'distribution', 'icon.png')))
 // Claude Code hooks: the one-time welcome after install (same files as the dev plugin).
 for (const rel of ['hooks/hooks.json', 'hooks/welcome.js']) write(rel, fs.readFileSync(path.join(ROOT, rel)))
-const copied = ['launcher/xle.js', 'bin/xle', 'bin/xle.cmd', 'scripts/smoke.mjs', '.gitignore']
+// No bin/ folder: claude.ai's plugin directory refuses one. The skill runs the CLI by path.
+const copied = ['launcher/xle.js', 'scripts/smoke.mjs', '.gitignore']
 // The smoke workflow and LICENSE-binary are for the separate plugin repo only.
 if (!priv) copied.push('LICENSE-binary', '.github/workflows/smoke.yml')
 for (const rel of copied) {
@@ -253,7 +262,6 @@ if (priv) {
   write('LICENSE', fs.readFileSync(path.join(ROOT, 'LICENSE')))
   // Plugin directories (e.g. the Codex plugin catalogue) require a security policy next to the plugin.
   write('SECURITY.md', fs.readFileSync(path.join(ROOT, 'SECURITY.md')))
-  for (const { file } of Object.values(assets)) write(`engines/${file}`, fs.readFileSync(path.join(releaseDir, file)))
 }
 
 // Guard: nothing that looks like source code goes out.
@@ -268,5 +276,11 @@ const listed = []
 })(out)
 const forbidden = listed.filter((f) => /\.(rs|toml|lock|py|ts|tsx|node)$/.test(f) || /^(crates|bindings|corpus|bench)\//.test(f))
 if (forbidden.length) throw new Error(`refusing to publish source files: ${forbidden.join(', ')}`)
-console.log(`wrote ${listed.length} files to ${out} for ${repo} ${priv ? 'plugin branch ' : ''}v${pluginVersion}`)
+// The Claude plugin directory refuses a bin/ folder and files over 5 MiB; keep the whole
+// plugin under 5 MB so installs stay quick (the engine is downloaded on first run).
+const MAX_TOTAL = 5 * 1000 * 1000
+if (listed.some((f) => f.split(path.sep)[0] === 'bin')) throw new Error('the plugin must not have a bin/ folder')
+const total = listed.reduce((n, f) => n + fs.statSync(path.join(out, f)).size, 0)
+if (total > MAX_TOTAL) throw new Error(`the plugin is ${total} bytes, over ${MAX_TOTAL}`)
+console.log(`wrote ${listed.length} files (${(total / 1e6).toFixed(2)} MB) to ${out} for ${repo} ${priv ? 'plugin branch ' : ''}v${pluginVersion}`)
 for (const f of listed.sort()) console.log(`  ${f}`)

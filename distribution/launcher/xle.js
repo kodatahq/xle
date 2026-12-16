@@ -11,19 +11,21 @@
 //                                   engine, put an `xle` command in DIR (default ~/.local/bin)
 //                                   and print the MCP server settings for any MCP client
 //
-// On first run it gets the prebuilt engine archive for this platform, checks its SHA-256
-// against the value pinned in release.json (which ships with the plugin), unpacks it into
-// the plugin data directory and starts it. Later runs start from the cache.
+// On first run it downloads the prebuilt engine archive for this platform from the GitHub
+// release named in release.json (`repo`, `tag`), only from github.com and GitHub's own
+// release-asset hosts, checks its SHA-256 against the value pinned in release.json (which
+// ships with the plugin, so a replaced release asset is refused), unpacks it into the
+// plugin data directory and starts it. Later runs start from that cache, offline.
+// (release.json `assets.<platform>.path` instead names an archive shipped in the plugin;
+// the plugin branch no longer ships any, to stay small for the plugin directories.)
 //
-// Where the archive comes from:
-//   - the public plugin downloads it from the plugin repo's GitHub Releases, and only from
-//     github.com and GitHub's own release-asset hosts;
-//   - the plugin branch (branch `plugin` of the source repo) ships the archives in
-//     engines/ (release.json `assets.<platform>.path`), so nothing is downloaded.
+// Offline on first run: the MCP server still answers, says the engine needs one download
+// and from where, and tries again on the next tool call.
+//
 // The plugin branch also names its source commit (release.json `source`). If there is no
-// archive for this platform, or it cannot be installed, the launcher fetches that commit
-// with git (same access as the plugin install) and builds the engine with cargo. The MCP
-// server answers while it builds and switches to the real engine when it is ready.
+// archive for this platform, or it cannot be installed (not for lack of network), the
+// launcher fetches that commit with git and builds the engine with cargo. The MCP server
+// answers while it builds and switches to the real engine when it is ready.
 //
 // Environment:
 //   XLE_DATA        cache directory (default: the plugin data dir, else ~/.cache/xle-plugin)
@@ -177,10 +179,31 @@ function exeName() {
   return process.platform === 'win32' ? 'xle.exe' : 'xle'
 }
 
-// RELEASE.version is unique per engine build (the plugin branch adds the source commit),
-// so an update that changes the engine never reuses an old cache.
+// The cache is keyed by the engine build: RELEASE.engine on the plugin branch (version plus
+// a hash of the engine's sources), else RELEASE.version. An update that changes the engine
+// never reuses an old cache; one that does not keeps working offline.
 function installedDir() {
-  return path.join(dataDir(), `engine-${RELEASE.version}-${platformKey()}`)
+  return path.join(dataDir(), `engine-${RELEASE.engine || RELEASE.version}-${platformKey()}`)
+}
+
+// Errors that mean "no network" (or GitHub unreachable), as opposed to a bad archive.
+const NET_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN', 'EPIPE', 'ECONNABORTED'])
+function isNetworkError(e) {
+  return Boolean(e && (NET_CODES.has(e.code) || /timed out after/.test(e.message || '')))
+}
+
+function releasePage() {
+  return `https://github.com/${RELEASE.repo}/releases/tag/${RELEASE.tag}`
+}
+
+function offlineError(asset, e) {
+  const err = new Error(
+    `xle needs an internet connection once, to download its engine for ${platformKey()} (${asset.file}, about 9 MB) ` +
+      `from ${releasePage()} (${e.code || e.message}). Connect and try again: after this one download xle works offline. ` +
+      `Without a connection on this machine, download ${asset.file} from that page elsewhere and set XLE_BUNDLE to its path.`,
+  )
+  err.offline = true
+  return err
 }
 
 function isInstalled(dir) {
@@ -199,7 +222,11 @@ async function readArchive(asset, log) {
   }
   const url = assetUrl(asset.file)
   log(`xle: downloading ${url}`)
-  return download(url)
+  try {
+    return await download(url)
+  } catch (e) {
+    throw isNetworkError(e) ? offlineError(asset, e) : e
+  }
 }
 
 // Moves a finished engine folder into place and drops engines of other versions.
@@ -462,7 +489,7 @@ async function ensureEngine(log = () => {}, { build = false } = {}) {
       dataFallback = tmpDataDir()
       return ensureEngine(log, { build })
     }
-    if (!build || !canBuild()) throw e
+    if (!build || !canBuild() || e.offline) throw e // a source build needs the network too
     log(`xle: ${e.message}`)
     log('xle: building the engine from source instead')
     return buildLocked(log)
@@ -472,7 +499,7 @@ async function ensureEngine(log = () => {}, { build = false } = {}) {
 // If the engine cannot be installed, still answer MCP so the agent sees why. With a
 // background build running, each call reports its progress; once the engine is ready,
 // the next message starts the real server, which takes over the session.
-function serveFallback(reason, building) {
+function serveFallback(reason, building, retry = false) {
   const readline = require('node:readline')
   const send = (m) => process.stdout.write(JSON.stringify(m) + '\n')
   const started = Date.now()
@@ -480,7 +507,22 @@ function serveFallback(reason, building) {
   let real = null // the real server's stdin once it is running
   let pending = [] // client lines received while the real server initialises
 
+  // Offline on first run: each tool call tries the download again in the background; once the
+  // engine is installed, the next message switches to the real server.
+  let retrying = null
+  const tryAgain = () => {
+    if (!retry || retrying) return
+    retrying = ensureEngine()
+      .catch((e) => {
+        reason = e.message
+      })
+      .finally(() => {
+        retrying = null
+      })
+  }
+
   const status = () => {
+    if (retry) return `xle is not available yet: ${reason}`
     if (!building) return `xle is not available: ${reason}`
     let failed = null
     try {
@@ -534,7 +576,7 @@ function serveFallback(reason, building) {
   })
   input.on('line', (l) => {
     if (real) return real.write(l + '\n')
-    if (!swapping && building && initParams && isInstalled(installedDir())) {
+    if (!swapping && (building || retry) && initParams && isInstalled(installedDir())) {
       swapping = true
       switchToReal(installedDir())
     }
@@ -579,6 +621,7 @@ function serveFallback(reason, building) {
       })
     } else if (m.method === 'tools/call') {
       reply({ content: [{ type: 'text', text: status() }], isError: true })
+      tryAgain()
     } else if (m.method === 'ping') {
       reply({})
     } else {
@@ -600,27 +643,31 @@ async function setup(args, log) {
   say(`xle ${RELEASE.version}: engine ready in ${dir}`)
   say()
   const MARK = 'written by `xle.js setup`'
-  let cmdPath
-  if (process.platform === 'win32') {
-    say(`CLI: add ${path.join(PLUGIN_ROOT, 'bin')} to your PATH (it holds xle.cmd), then run: xle --help`)
+  const win = process.platform === 'win32'
+  let cmdPath = path.join(binDir, win ? 'xle.cmd' : 'xle')
+  const body = win
+    ? `@echo off\r\nrem xle command-line tool, ${MARK}; remove this file to uninstall.\r\n"${node}" "${launcher}" cli %*\r\n`
+    : `#!/bin/sh\n# xle command-line tool, ${MARK}; remove this file to uninstall.\nexec "${node}" "${launcher}" cli "$@"\n`
+  let existing = null
+  try {
+    existing = fs.readFileSync(cmdPath, 'utf8')
+  } catch {}
+  if (existing !== null && !existing.includes(MARK)) {
+    say(`CLI: ${cmdPath} already exists and was not written by xle setup; left as is.`)
+    say(`     Run the CLI as: "${node}" "${launcher}" cli …, or pass --bin DIR to install it elsewhere.`)
+    cmdPath = null
   } else {
-    cmdPath = path.join(binDir, 'xle')
-    const body = `#!/bin/sh\n# xle command-line tool, ${MARK}; remove this file to uninstall.\nexec "${node}" "${launcher}" cli "$@"\n`
-    let existing = null
-    try {
-      existing = fs.readFileSync(cmdPath, 'utf8')
-    } catch {}
-    if (existing !== null && !existing.includes(MARK)) {
-      say(`CLI: ${cmdPath} already exists and was not written by xle setup; left as is.`)
-      say(`     Run the CLI as ${path.join(PLUGIN_ROOT, 'bin', 'xle')}, or pass --bin DIR to install it elsewhere.`)
-      cmdPath = null
-    } else {
-      fs.mkdirSync(binDir, { recursive: true })
-      fs.writeFileSync(cmdPath, body, { mode: 0o755 })
-      fs.chmodSync(cmdPath, 0o755)
-      say(`CLI: installed ${cmdPath}`)
-      const onPath = (process.env.PATH || '').split(path.delimiter).some((p) => p && path.resolve(p) === binDir)
-      if (!onPath) {
+    fs.mkdirSync(binDir, { recursive: true })
+    fs.writeFileSync(cmdPath, body, { mode: 0o755 })
+    fs.chmodSync(cmdPath, 0o755)
+    say(`CLI: installed ${cmdPath}`)
+    const same = (p) => (win ? path.resolve(p).toLowerCase() === binDir.toLowerCase() : path.resolve(p) === binDir)
+    const onPath = (process.env.PATH || '').split(path.delimiter).some((p) => p && same(p))
+    if (!onPath) {
+      if (win) {
+        say(`     ${binDir} is not on your PATH. Add it (Settings > System > About > Advanced system settings >`)
+        say('     Environment Variables > Path), then open a new terminal.')
+      } else {
         say(`     ${binDir} is not on your PATH. Add this line to ~/.zshrc or ~/.bashrc, then open a new terminal:`)
         say(`       export PATH="${binDir}:$PATH"`)
       }
@@ -689,6 +736,7 @@ async function main() {
     dir = await ensureEngine(stderr)
   } catch (e) {
     stderr(`xle: ${e.message}`)
+    if (e.offline) return serveFallback(e.message, false, true)
     if (canBuild()) {
       startBackgroundBuild()
       return serveFallback(e.message, true)
@@ -696,7 +744,7 @@ async function main() {
     const a = RELEASE.assets[platformKey()]
     const hint =
       a && !a.path && unset(process.env.XLE_BUNDLE)
-        ? ` To install by hand, download ${a.file} from https://github.com/${RELEASE.repo}/releases/tag/${RELEASE.tag} and set XLE_BUNDLE to its path.`
+        ? ` To install by hand, download ${a.file} from ${releasePage()} and set XLE_BUNDLE to its path.`
         : ''
     return serveFallback(e.message + hint, false)
   }
@@ -710,4 +758,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { ALLOWED_HOSTS, checkUrl, download, sha256, untar, unpack, ensureEngine, platformKey, dataDir, installedDir }
+module.exports = { ALLOWED_HOSTS, checkUrl, download, sha256, untar, unpack, ensureEngine, platformKey, dataDir, installedDir, isNetworkError }
