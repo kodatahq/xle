@@ -1,0 +1,32 @@
+{
+  "version": "0.1.0+339b9be",
+  "engine": "0.1.0-af2a6790e5bf",
+  "repo": "kodatahq/xle",
+  "tag": "plugin-engine-0.1.0-af2a6790e5bf",
+  "assets": {
+    "darwin-arm64": {
+      "file": "xle-0.1.0-darwin-arm64.tar.gz",
+      "sha256": "2153be997b8ecb9ce1138aa70613bf374fe92f284a2bbd36d7de0f8922b1bee0"
+    },
+    "darwin-x64": {
+      "file": "xle-0.1.0-darwin-x64.tar.gz",
+      "sha256": "6ec55aa4b8fb9ea1f208cea35d16fa702a68cad05b644ff4801bd16429866f40"
+    },
+    "linux-x64": {
+      "file": "xle-0.1.0-linux-x64.tar.gz",
+      "sha256": "b1ebada8433e5d8c3e6eb8f20e972f52d2b1a911d0d844437d07ee4670205b82"
+    },
+    "linux-arm64": {
+      "file": "xle-0.1.0-linux-arm64.tar.gz",
+      "sha256": "4fba804c08a8cdc5291af17a50b97bdb8df3d7d479e4acc80eb160a01aee0705"
+    },
+    "win32-x64": {
+      "file": "xle-0.1.0-win32-x64.tar.gz",
+      "sha256": "a2079852422fb5d4c13eb3e0cd66d3338a488b9e009e1b03471f537cf56f3f0b"
+    }
+  },
+  "source": {
+    "repo": "kodatahq/xle",
+    "commit": "339b9bebc27ff7e175c6ccbeaf2698599f362a4f"
+  }
+}

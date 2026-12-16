@@ -1,0 +1,61 @@
+Date,Order ID,Region,Product,Units,Amount
+2026-07-01,SO-24100,West,Laptop stand,3,135.00
+2026-07-02,SO-24101,North,Desk lamp,2,58.00
+2026-07-04,SO-24102,North,Laptop stand,10,450.00
+2026-07-05,SO-24103,North,Monitor arm,1,79.00
+2026-07-07,SO-24104,North,Footrest,7,245.00
+2026-07-08,SO-24105,West,Monitor arm,2,158.00
+2026-07-10,SO-24106,North,Desk lamp,10,290.00
+2026-07-11,SO-24107,North,Monitor arm,11,869.00
+2026-07-13,SO-24108,South,Footrest,1,35.00
+2026-07-14,SO-24109,South,Desk lamp,9,261.00
+2026-07-16,SO-24110,South,Laptop stand,7,315.00
+2026-07-17,SO-24111,East,Desk lamp,10,290.00
+2026-07-19,SO-24112,South,Monitor arm,2,158.00
+2026-07-20,SO-24113,North,Laptop stand,2,90.00
+2026-07-22,SO-24114,South,Desk lamp,10,290.00
+2026-07-23,SO-24115,West,Footrest,11,385.00
+2026-07-25,SO-24116,West,Laptop stand,8,360.00
+2026-07-26,SO-24117,South,Laptop stand,5,225.00
+2026-07-28,SO-24118,South,Monitor arm,12,948.00
+2026-07-29,SO-24119,East,Desk lamp,10,290.00
+2026-07-31,SO-24120,West,Footrest,6,210.00
+2026-08-01,SO-24121,North,Laptop stand,10,450.00
+2026-08-03,SO-24122,West,Desk lamp,9,261.00
+2026-08-04,SO-24123,South,Monitor arm,6,474.00
+2026-08-06,SO-24124,North,Footrest,7,245.00
+2026-08-07,SO-24125,East,Desk lamp,9,261.00
+2026-08-09,SO-24126,East,Laptop stand,12,540.00
+2026-08-10,SO-24127,West,Footrest,10,350.00
+2026-08-12,SO-24128,East,Desk lamp,2,58.00
+2026-08-13,SO-24129,North,Footrest,12,420.00
+2026-08-15,SO-24130,East,Desk lamp,12,348.00
+2026-08-16,SO-24131,West,Footrest,5,175.00
+2026-08-18,SO-24132,West,Laptop stand,1,45.00
+2026-08-19,SO-24133,North,Laptop stand,3,135.00
+2026-08-21,SO-24134,South,Footrest,1,35.00
+2026-08-22,SO-24135,South,Laptop stand,3,135.00
+2026-08-24,SO-24136,West,Footrest,7,245.00
+2026-08-25,SO-24137,West,Desk lamp,3,87.00
+2026-08-27,SO-24138,East,Footrest,9,315.00
+2026-08-28,SO-24139,East,Monitor arm,7,553.00
+2026-08-30,SO-24140,West,Footrest,6,210.00
+2026-08-31,SO-24141,North,Monitor arm,3,237.00
+2026-09-02,SO-24142,South,Monitor arm,3,237.00
+2026-09-03,SO-24143,West,Monitor arm,1,79.00
+2026-09-05,SO-24144,East,Monitor arm,5,395.00
+2026-09-06,SO-24145,West,Desk lamp,3,87.00
+2026-09-08,SO-24146,East,Laptop stand,10,450.00
+2026-09-09,SO-24147,North,Monitor arm,12,948.00
+2026-09-11,SO-24148,West,Footrest,11,385.00
+2026-09-12,SO-24149,West,Footrest,7,245.00
+2026-09-14,SO-24150,West,Desk lamp,8,232.00
+2026-09-15,SO-24151,North,Desk lamp,4,116.00
+2026-09-17,SO-24152,South,Monitor arm,8,632.00
+2026-09-18,SO-24153,North,Desk lamp,6,174.00
+2026-09-20,SO-24154,South,Desk lamp,1,29.00
+2026-09-21,SO-24155,North,Desk lamp,6,174.00
+2026-09-23,SO-24156,West,Desk lamp,4,116.00
+2026-09-24,SO-24157,East,Monitor arm,11,869.00
+2026-09-26,SO-24158,East,Laptop stand,10,450.00
+2026-09-27,SO-24159,North,Footrest,2,70.00
