@@ -46,8 +46,10 @@ jobs:
       - name: Plugin size and layout (Claude plugin directory limits)
         run: |
           test ! -e bin && test ! -e engines
-          kb=$(du -sk --exclude=.git . 2>/dev/null | cut -f1 || du -sk . | cut -f1); echo "plugin: ${kb} KB"
-          [ "$kb" -lt 4900 ]
+          # The files the branch holds (not .git): the same total sync-plugin.mjs checks.
+          bytes=$(git ls-files -z | node -e 'let n=0;for(const f of require("fs").readFileSync(0,"utf8").split("\0").filter(Boolean))n+=require("fs").statSync(f).size;console.log(n)')
+          echo "plugin: ${bytes} bytes"
+          [ "$bytes" -lt 5000000 ]
           node -e 'const r=require("./release.json"); console.log(r.repo, r.tag, r.engine, Object.keys(r.assets).join(" "))'
       - name: First run downloads and verifies the engine, one MCP edit, the CLI
         run: |
