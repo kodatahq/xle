@@ -1,8 +1,11 @@
 # Keeps the plugin up to date: on each push to main that changes the engine or the plugin
-# files, rebuilds the prebuilt engine for all five platforms on macOS (Linux and Windows
-# cross-compiled with cargo-zigbuild) and force-pushes the `plugin` branch of this repo
-# (scripts/dist/publish-branch.sh). The marketplace on main installs the plugin from that
-# branch. No release, no registry.
+# files, runs scripts/dist/publish-branch.sh --yes on macOS. If the engine sources changed,
+# it builds the engine for all five platforms (Linux and Windows cross-compiled with
+# cargo-zigbuild) and attaches the archives to a pre-release `plugin-engine-<version>-<key>`
+# of this repo; otherwise it reuses the existing one. Then it smoke-tests the real download
+# and force-pushes the `plugin` branch (plugin files only, under 5 MB, no bin/). The
+# marketplace on main installs the plugin from that branch; the launcher downloads the
+# engine from the release on first run. No registry.
 name: Plugin branch
 
 on:
@@ -26,7 +29,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # push the plugin branch
+  contents: write # push the plugin branch, create the plugin-engine-* release
 
 concurrency:
   group: plugin-branch
@@ -51,5 +54,7 @@ jobs:
         run: |
           command -v zig || brew install zig
           command -v cargo-zigbuild || cargo install cargo-zigbuild --locked
-      - name: Build, assemble, smoke test, push the plugin branch
+      - name: Build or reuse the engine release, assemble, smoke test, push the plugin branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: scripts/dist/publish-branch.sh --yes

@@ -1,0 +1,71 @@
+# The published plugin, as a user gets it: checks out the `plugin` branch on each OS, lets
+# the launcher download the engine from the plugin-engine-* release (no XLE_BUNDLE),
+# verifies it, runs one MCP edit and the CLI, then a second run with no network that must
+# start from the cache. Linux also checks the first-run message with no network.
+# Runs after each publish by plugin-branch.yml, and by hand (Actions > Run workflow).
+name: Plugin smoke (cross-OS, real download)
+
+on:
+  workflow_run:
+    workflows: [Plugin branch]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    name: Plugin smoke ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: 22 }
+          - { os: ubuntu-24.04-arm, node: 22 }
+          - { os: macos-latest, node: 22 }
+          - { os: macos-15-intel, node: 22 }
+          - { os: windows-latest, node: 22 }
+          - { os: ubuntu-latest, node: 18 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: plugin
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Plugin size and layout (Claude plugin directory limits)
+        run: |
+          test ! -e bin && test ! -e engines
+          kb=$(du -sk --exclude=.git . 2>/dev/null | cut -f1 || du -sk . | cut -f1); echo "plugin: ${kb} KB"
+          [ "$kb" -lt 4900 ]
+          node -e 'const r=require("./release.json"); console.log(r.repo, r.tag, r.engine, Object.keys(r.assets).join(" "))'
+      - name: First run downloads and verifies the engine, one MCP edit, the CLI
+        run: |
+          export XLE_DATA="$RUNNER_TEMP/xle-data"
+          node scripts/smoke.mjs
+          ls "$XLE_DATA"
+      - name: Second run with no network starts from the cache (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          export XLE_DATA="$RUNNER_TEMP/xle-data"
+          sudo unshare --net -- env XLE_DATA="$XLE_DATA" HOME="$HOME" "$(command -v node)" scripts/smoke.mjs
+      - name: First run with no network says why (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set +e
+          out=$(sudo unshare --net -- env XLE_DATA="$RUNNER_TEMP/xle-empty" "$(command -v node)" launcher/xle.js fetch 2>&1)
+          code=$?
+          set -e
+          echo "$out"
+          [ "$code" -ne 0 ]
+          echo "$out" | grep -q 'needs an internet connection once'

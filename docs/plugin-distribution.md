@@ -20,7 +20,6 @@ under a new org) holds only plugin files, never source code:
 | `.agents/plugins/marketplace.json`, `plugin.json`, `mcp.json` | Codex marketplace, portable manifest, MCP server |
 | `skills/xle/SKILL.md`, `commands/*.md` | the skill and slash commands, copied from this repo (the skill's install notes are rewritten for the public plugin) |
 | `launcher/xle.js` | dependency-free Node launcher: download, verify, cache, start |
-| `bin/xle`, `bin/xle.cmd` | the `xle` CLI; Claude Code puts `bin/` on the Bash tool's PATH |
 | `release.json` | version, release tag, and the pinned SHA-256 of each platform archive |
 | `README.md`, `LICENSE-binary` (TODO), `scripts/smoke.mjs`, `.github/workflows/smoke.yml` | docs, licence placeholder, end-to-end check, free GitHub-hosted smoke test on 5 OSes |
 

@@ -241,6 +241,108 @@ test('MCP mode without an engine explains why on every call', async () => {
   assert.strictEqual(call.result.isError, true)
 })
 
+// A fake network for the launcher, loaded with --require: while the file named by
+// XLE_TEST_OFFLINE exists, every https.get fails like a machine with no connection
+// (ENOTFOUND); otherwise it answers with the bytes of XLE_TEST_ASSET.
+function fakeNetwork() {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-net-'))
+  const p = path.join(d, 'fake-net.cjs')
+  fs.writeFileSync(
+    p,
+    `const https = require('node:https'), fs = require('node:fs'), { PassThrough } = require('node:stream'), { EventEmitter } = require('node:events')
+https.get = (url, opts, cb) => {
+  const req = new EventEmitter()
+  req.setTimeout = () => req
+  req.destroy = (e) => e && req.emit('error', e)
+  setImmediate(() => {
+    if (fs.existsSync(process.env.XLE_TEST_OFFLINE)) {
+      const e = new Error('getaddrinfo ENOTFOUND github.com')
+      e.code = 'ENOTFOUND'
+      return req.emit('error', e)
+    }
+    const res = new PassThrough()
+    res.statusCode = 200
+    res.headers = {}
+    cb(res)
+    res.end(fs.readFileSync(process.env.XLE_TEST_ASSET))
+  })
+  return req
+}
+`,
+  )
+  return p
+}
+
+test('offline on first run: a clear message, no source build; the next call after reconnecting installs and serves', async () => {
+  const tgz = tarball({
+    'xle-9.9.9-x/xle': '#!/bin/sh\necho fake-xle "$@"\n',
+    'xle-9.9.9-x/xle.exe': 'x',
+    // A minimal MCP server: answers initialize and tools/list.
+    'xle-9.9.9-x/mcp/start.js':
+      "require('node:readline').createInterface({ input: process.stdin }).on('line', (l) => { const m = JSON.parse(l); if (m.id === undefined) return; const result = m.method === 'tools/list' ? { tools: [{ name: 'xlsx_open' }] } : { serverInfo: { name: 'real' } }; process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\\n') })\n",
+  })
+  const sha = createRequire(import.meta.url)('node:crypto').createHash('sha256').update(tgz).digest('hex')
+  const key = `${process.platform}-${process.arch}`
+  const release = {
+    version: '9.9.9+abc1234',
+    engine: '9.9.9-0123456789ab',
+    repo: 'example/xle',
+    tag: 'plugin-engine-9.9.9-0123456789ab',
+    assets: { [key]: { file: 'e.tar.gz', sha256: sha } },
+    source: { repo: 'example/xle', commit: 'a'.repeat(40) },
+  }
+  const d = pluginTree(release)
+  const asset = path.join(d, 'asset.tar.gz')
+  fs.writeFileSync(asset, tgz)
+  const offline = path.join(d, 'offline')
+  fs.writeFileSync(offline, '')
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'xle-data-'))
+  const env = { ...process.env, XLE_DATA: data, XLE_BUNDLE: '', XLE_TEST_OFFLINE: offline, XLE_TEST_ASSET: asset, NODE_OPTIONS: `--require ${fakeNetwork()}` }
+
+  // CLI / fetch: fails with the reason, the release page and the XLE_BUNDLE way out.
+  const r = (await import('node:child_process')).spawnSync(process.execPath, [path.join(d, 'launcher/xle.js'), 'fetch'], { env, encoding: 'utf8' })
+  assert.notStrictEqual(r.status, 0)
+  assert.match(r.stderr, /needs an internet connection once/)
+  assert.match(r.stderr, /https:\/\/github\.com\/example\/xle\/releases\/tag\/plugin-engine-9\.9\.9-0123456789ab/)
+  assert.match(r.stderr, /XLE_BUNDLE/)
+  assert.ok(!fs.existsSync(path.join(data, 'build.lock')) && !fs.existsSync(path.join(data, 'src')), 'no source build offline')
+
+  // MCP mode: answers, explains, and installs on the first call after the network is back.
+  const { spawn } = await import('node:child_process')
+  const p = spawn(process.execPath, [path.join(d, 'launcher/xle.js')], { env, stdio: ['pipe', 'pipe', 'ignore'] })
+  const lines = []
+  p.stdout.on('data', (c) => lines.push(...c.toString().trim().split('\n')))
+  const send = (m) => p.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n')
+  const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+  send({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } })
+  send({ id: 2, method: 'tools/call', params: { name: 'xlsx_status', arguments: {} } })
+  await wait(800)
+  const [init, call] = lines.map((l) => JSON.parse(l))
+  assert.match(init.result.instructions, /needs an internet connection once/)
+  assert.strictEqual(call.result.isError, true)
+  assert.match(call.result.content[0].text, /needs an internet connection once/)
+  fs.rmSync(offline) // back online
+  send({ id: 3, method: 'tools/call', params: { name: 'xlsx_status', arguments: {} } }) // retries the download
+  await wait(800)
+  send({ id: 4, method: 'tools/list', params: {} }) // now served by the real server
+  await wait(1200)
+  p.kill()
+  const list = lines.map((l) => JSON.parse(l)).find((m) => m.id === 4)
+  assert.ok(list, `no answer to tools/list: ${lines.join('\n')}`)
+  assert.deepStrictEqual(list.result.tools.map((t) => t.name), ['xlsx_open'])
+  // Cached under the engine id, not the plugin version: plugin updates that keep the engine reuse it.
+  assert.deepStrictEqual(fs.readdirSync(data).filter((e) => e.startsWith('engine-')), [`engine-9.9.9-0123456789ab-${key}`])
+  assert.ok(!fs.existsSync(path.join(data, 'build.lock')))
+})
+
+test('network errors are told apart from other failures', () => {
+  const { isNetworkError } = load(pluginTree(base))
+  for (const code of ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ETIMEDOUT', 'ENETUNREACH']) assert.ok(isNetworkError(Object.assign(new Error(code), { code })), code)
+  assert.ok(isNetworkError(new Error('timed out after 120s')))
+  assert.ok(!isNetworkError(new Error('HTTP 404 for https://github.com/x')))
+  assert.ok(!isNetworkError(new Error('checksum mismatch')))
+})
+
 test('download follows GitHub redirects (network)', { skip: !process.env.XLE_NET_TEST }, async () => {
   const { download, sha256 } = load(pluginTree(base))
   // A small, immutable public release asset.

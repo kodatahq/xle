@@ -4,7 +4,8 @@ xle lets your agent open, read, edit, calculate, audit and diff Excel workbooks
 (`.xlsx`, `.xlsm`) without breaking them. The plugin gives your agents the `xle` MCP server
 (`xlsx_open`, `xlsx_read_range`, `xlsx_set_cells`, … `xlsx_diff`, `xlsx_save`) and the
 `xle` skill. Claude Code also gets three slash commands, `/xle:demo`, `/xle:summary <file>`
-and `/xle:check <file>`, and the `xle` CLI on the Bash tool's PATH.
+and `/xle:check <file>`, and the `xle` CLI, which the skill runs through the plugin's
+launcher.
 
 The plugin installs from this repo (`kodatahq/xle`), which is public: no GitHub account or
 git credentials are needed. Nothing is published to npm, PyPI or a plugin directory yet.
@@ -71,8 +72,9 @@ What Codex does differently:
   `openWorldHint: false` and only `xlsx_save` and `xlsx_export_csv` are destructive, so Codex
   asks only before a file is written. `codex exec` cannot ask, so it cancels those two; the
   agent then saves with the CLI.
-- **CLI.** Codex does not put the plugin's `bin/` on PATH. The skill points the agent at
-  `bin/xle` in the plugin folder (`~/.codex/plugins/cache/xle/xle/<version>/bin/xle`).
+- **CLI.** The plugin has no `bin/` folder (the Claude plugin directory refuses one). The
+  skill points the agent at `node <plugin folder>/launcher/xle.js cli …`
+  (`~/.codex/plugins/cache/xle/xle/<version>/launcher/xle.js`).
   Codex's sandbox lets commands write only the workspace and the temp folder, so when
   `~/.cache/xle-plugin` cannot be written the CLI unpacks its engine into
   `$TMPDIR/xle-plugin-<uid>`, a folder only you can write to (about a second, once per
@@ -113,14 +115,24 @@ That branch holds only what the plugin needs, no source code:
 | `.claude-plugin/`, `.agents/plugins/`, `plugin.json`, `.mcp.json`, `mcp.json` | manifests (Claude Code, Codex) |
 | `skills/xle/SKILL.md`, `commands/*.md` | the skill and the slash commands |
 | `hooks/hooks.json`, `hooks/welcome.js` | Hooks: a one-line welcome once per machine after install. Claude Code shows it above Claude's first reply (`MessageDisplay`, so it has no hook label); Codex at the first session start, prompt or xle run; other clients get it in the first tool result. `XLE_NO_WELCOME=1` turns both off |
-| `launcher/xle.js`, `bin/xle`, `bin/xle.cmd` | the MCP launcher (Node, no dependencies) and the CLI wrapper |
-| `engines/xle-<version>-<platform>.tar.gz` | the prebuilt engine for the five platforms (about 8 MB each) |
-| `release.json` | the SHA-256 of each archive and the source commit it was built from |
+| `launcher/xle.js` | the MCP launcher and the CLI (`node launcher/xle.js cli …`); Node, no dependencies |
+| `release.json` | the release that holds the engine (`tag`), the SHA-256 of each platform's archive, the engine build id and the source commit |
 
-On the first MCP start, `launcher/xle.js` takes the archive for this platform from
-`engines/`, checks its SHA-256 against `release.json`, unpacks it into the plugin data
-folder (`~/.claude/plugins/data/xle-xle/`, about 20 MB) and starts the server. That takes
-about a second and needs no network. Later sessions start from the data folder.
+The branch is about 0.2 MB and has no `bin/` folder, as the Claude plugin directory
+requires. The engine is not in it: each engine build is a pre-release of this repo,
+`plugin-engine-<version>-<key>` (`<key>` hashes the engine's sources), with one archive per
+platform (darwin-arm64, darwin-x64, linux-x64, linux-arm64, win32-x64; about 9 MB each) and
+`SHA256SUMS`.
+
+On the first MCP start, `launcher/xle.js` downloads the archive for this OS and CPU from
+that release (only from github.com and GitHub's release-asset hosts), checks its SHA-256
+against the value pinned in `release.json` (shipped with the plugin, so a replaced asset is
+refused), unpacks it into the plugin data folder (`~/.claude/plugins/data/xle-xle/`, about
+20 MB) and starts the server: a few seconds, once. Later sessions start from the data
+folder, offline; a plugin update that does not change the engine keeps it. With no network
+on first start, the tools answer with a message that says the engine needs one download
+and from where, and try again on the next call; `XLE_BUNDLE=/path/to/archive` installs an
+archive downloaded elsewhere (still checked against the pinned SHA-256).
 
 **Fallback: build from source.** On a platform without an archive (e.g. Alpine/musl,
 FreeBSD), or if the archive does not verify, the launcher fetches the source commit named
@@ -131,20 +143,25 @@ ready the server switches to it in the same session. `node <plugin>/launcher/xle
 runs the same build in the foreground; the log is `build.log` in the data folder.
 
 The branch is generated, never edited by hand. `scripts/dist/publish-branch.sh --yes`
-builds the five archives on macOS (`scripts/dist/build-binaries.sh`, ~6 minutes cold),
-assembles the tree (`scripts/dist/sync-plugin.mjs --branch`), runs one MCP edit from it
-(`scripts/smoke.mjs`) and force-pushes the branch as a single orphan commit by a neutral
-`xle` identity, so old engines do not pile up in the repo. The workflow `plugin-branch.yml`
-runs it on a macOS runner after each push to `main` that touches the engine or the plugin files, and on
-demand. The plugin version is `<Cargo version>+<source commit>`, so every publish is an
-update for Claude Code.
+reuses the engine release if the engine sources did not change, or builds the five
+archives on macOS (`scripts/dist/build-binaries.sh`, ~6 minutes cold) and creates the
+release (a pre-release, never "Latest"; the newest 10 are kept). It then assembles the tree
+(`scripts/dist/sync-plugin.mjs --branch`, which refuses a `bin/` folder or a tree over
+5 MB), runs one MCP edit from it with the local archive and again through the real
+download, and force-pushes the branch as a single orphan commit by a neutral `xle`
+identity. The workflow `plugin-branch.yml` runs it on a macOS runner after each push to
+`main` that touches the engine or the plugin files, and on demand; `plugin-smoke.yml` then
+installs the published plugin as a user would on Linux (x64, arm64, Node 18 and 22), macOS
+(arm64, Intel) and Windows, and on Linux also checks the cached engine with no network and
+the first-run message with no network. The plugin version is
+`<Cargo version>+<source commit>`, so every publish is an update for Claude Code.
 
-### Why committed engines on a branch
+### Why the engine is downloaded from a release
 
 | Option | For | Against |
 |---|---|---|
-| **Engines committed on a plugin-only branch (chosen)** | Nothing to fetch at runtime: the plugin install already cloned the branch. Offline after install. Checksums still pinned. | The install carries all five archives (~40 MB) where one is used |
-| Engines as assets of a GitHub release, downloaded by the launcher | ~8 MB download | A second network fetch on first start, and a release to cut for every engine change |
+| **Engines as assets of a GitHub release, downloaded by the launcher (chosen)** | The plugin is ~0.2 MB with no `bin/`, as the Claude plugin directory requires; one ~9 MB download, checksum-pinned; offline after that; the release is reused while the engine does not change | Needs the network once, on first start |
+| Engines committed on the plugin branch (until 2026-12) | Nothing to fetch at runtime | Each install carried all five archives (~40 MB); files over 5 MB, which the Claude plugin directory refuses |
 | Build on first use (before this change) | No binaries to manage | Needs Rust, which most users do not have; 1.5 to 3 minutes; the install copied the whole 70 MB repo |
 
 ## Developer setup (engine built from this checkout)

@@ -204,11 +204,17 @@ jobs:
           node scripts/dist/sync-plugin.mjs --repo example/xle-plugin --release target/dist/ci --out target/dist/ci-plugin --partial
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           XLE_BUNDLE="$PWD/target/dist/ci/xle-$v-$plat.tar.gz" node target/dist/ci-plugin/scripts/smoke.mjs
-      - name: Plugin branch tree (engine shipped in engines/), one MCP edit
+      - name: Plugin branch tree (no engines, no bin/, under 5 MB), one MCP edit
+        # The real branch downloads its engine from a plugin-engine-* release (made on main by
+        # plugin-branch.yml); here the archive built above is passed with XLE_BUNDLE.
         run: |
-          node scripts/dist/sync-plugin.mjs --branch --release target/dist/ci --out target/dist/ci-branch --partial
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          plat=$(node -p 'process.platform + "-" + process.arch')
+          node scripts/dist/sync-plugin.mjs --branch --tag plugin-engine-ci --engine "$v-ci" --release target/dist/ci --out target/dist/ci-branch --partial
           test -f target/dist/ci-branch/commands/demo.md
-          node target/dist/ci-branch/scripts/smoke.mjs
+          test ! -e target/dist/ci-branch/bin && test ! -e target/dist/ci-branch/engines
+          XLE_BUNDLE="$PWD/target/dist/ci/xle-$v-$plat.tar.gz" node target/dist/ci-branch/scripts/smoke.mjs
+          kb=$(du -sk target/dist/ci-branch | cut -f1); echo "plugin branch tree: ${kb} KB"; [ "$kb" -lt 4900 ]
 
   python:
     name: Python binding

@@ -13,8 +13,8 @@ Already listed: Glama (`glama.json`) and awesome-codex-plugins.
 | 3 | MCP Registry | `mcp-publisher login` + `publish` | 1 |
 | 4 | Smithery | download the bundle, `smithery mcp publish` | 1 (same workflow run) |
 | 5 | mcp.so | paste the repository URL in a form | 1 |
-| 6 | Claude plugin directory | submit in the portal | decision D2 |
-| 7 | OpenAI plugin directory (ChatGPT + Codex) | ask OpenAI to allowlist your org, then submit | OpenAI's answer |
+| 6 | Claude plugin directory | submit in the portal | the first `plugin` branch publish after this change (automatic on main) |
+| 7 | OpenAI plugin directory (ChatGPT + Codex) | later: needs an OpenAI contact to allowlist the org | an OpenAI contact |
 
 ## What is in the packages
 
@@ -148,10 +148,13 @@ is built and tested by the same Release run (artifact `mcpb`, kept 7 days).
    smithery auth login
    smithery namespace list           # your namespace; create/choose one on https://smithery.ai if asked
    ```
-3. Publish (decision D3: the namespace, e.g. `kodatahq`):
+3. Publish under the `kodatahq` namespace (create it on https://smithery.ai when you sign
+   in if `smithery namespace list` does not show it, then `smithery namespace use kodatahq`):
    ```sh
    smithery mcp publish ./xle-0.1.0.mcpb -n kodatahq/xle
    ```
+   The namespace is only in this command: the bundle (`distribution/mcpb/manifest.json`)
+   names the server `xle` and needs no Smithery-specific file.
 4. Check the page at `https://smithery.ai/servers/kodatahq/xle` and fill in anything the
    form asks for from the texts below ("Short description", "Long description").
 
@@ -178,19 +181,19 @@ Portal: https://claude.ai/directory/manage (needs a Pro, Max, Ultra, Team or Ent
 plan; on Team/Enterprise an Owner submits). Docs: https://claude.com/docs/plugins/submit and
 https://claude.com/docs/plugins/pre-submission-checklist.
 
-**Blocked on D2.** The `plugin` branch passes `claude plugin validate` (the icon warning is
-fixed by this pull request at the next plugin-branch sync), but the directory checklist
-also requires every plugin file to be under 5 MiB, and the validator warns that claude.ai
-refuses a plugin with files in `bin/`. The branch has `engines/*.tar.gz` (8 to 9 MB each)
-and `bin/xle`, `bin/xle.cmd` (the CLI on Claude Code's PATH).
-
-Once D2 is settled:
+The `plugin` branch fits the directory's rules: no `bin/` folder and well under 5 MB
+(about 0.2 MB). It holds no engine: on first run the launcher downloads the archive for the
+user's OS and CPU from the matching `plugin-engine-<version>-<key>` pre-release of
+kodatahq/xle, checks it against the SHA-256 pinned in `release.json`, caches it in the
+plugin data folder and runs offline from then on. Offline on first run, the tools answer
+with a message that says why and where the engine comes from, and retry on the next call.
+`plugin-branch.yml` publishes the branch and the release on each push to main;
+`plugin-smoke.yml` then installs it the way a user does on Linux, macOS and Windows.
 
 1. Run `claude plugin validate <plugin folder>`; fix anything blocking.
 2. Portal: **Submit new** → **Plugin bundle**.
    - Repository: `kodatahq/xle`
-   - Branch or tag: the branch from D2 (e.g. `plugin`; `main` is the default branch, so
-     set it)
+   - Branch or tag: `plugin` (`main` is the default branch, so set it)
    - Plugin path: leave empty (the plugin is at the root of that branch)
    - **Validate**; listing details are read from `.claude-plugin/plugin.json` and the README.
 3. **Data handling** answers:
@@ -198,41 +201,45 @@ Once D2 is settled:
      machine; it stores nothing besides the engine and a "welcome shown" marker in the
      plugin data folder.
    - Sends data to services other than its declared connectors? No. The only network use is
-     the one-time engine download from the GitHub releases of kodatahq/xle (checksum pinned).
+     the one-time engine download (about 9 MB) from the GitHub releases of kodatahq/xle
+     (checksum pinned); no user data is sent.
    - Retention: none; edits are held in memory until the user saves.
    - Intended for people under 18? No.
-4. **Compliance**: a contact email (D4), tick the four acknowledgements.
+4. **Compliance**: the contact email Mathieu gives in the form; tick the four acknowledgements.
 5. **Review and submit**: GitHub push webhook (default), then **Submit for review**.
 
-## 7. OpenAI plugin directory (ChatGPT and Codex)
+## 7. OpenAI plugin directory (ChatGPT and Codex): later
 
-Portal: https://platform.openai.com/plugins. Docs: https://developers.openai.com/codex/submit-plugins,
+Not now: there is no OpenAI contact yet. OpenAI accepts local (stdio) MCP plugins only from
+partners it has allowlisted ("Desktop only" plugins, installed from the ChatGPT desktop app),
+and the request goes through an OpenAI representative. xle is already in
+awesome-codex-plugins, and Codex users can add the marketplace `kodatahq/xle`.
+
+When there is a contact: portal https://platform.openai.com/plugins; docs
+https://developers.openai.com/codex/submit-plugins,
 https://developers.openai.com/plugins/deploy/submission and
 https://developers.openai.com/plugins/deploy/desktop-only.
-
-xle's MCP server is local (stdio). OpenAI accepts local MCP plugins only from approved
-partners ("Desktop only" plugins, installed from the ChatGPT desktop app), so:
 
 1. Verify the organization (individual or business) at
    https://platform.openai.com/settings/organization/general. The developer name shown in the
    directory comes from this verification; an unverified name is rejected.
 2. Copy the organization ID from the same page and send the allowlisting request below to
-   your OpenAI contact (D5: who that is). Wait for confirmation.
+   the OpenAI contact. Wait for confirmation.
 3. Give yourself the Apps Management write permission (`api.apps.write`) at
    https://platform.openai.com/settings/organization/roles if you are not an Owner.
 4. Build the ZIP from the plugin branch, without the Claude-only parts the portal rejects
-   (hooks, commands, the Claude manifest and `bin/`):
+   (hooks, commands, the Claude manifest):
    ```sh
    git clone --depth 1 -b plugin https://github.com/kodatahq/xle.git xle-openai
-   cd xle-openai && rm -rf .git .claude-plugin .mcp.json hooks commands bin
+   cd xle-openai && rm -rf .git .claude-plugin .mcp.json hooks commands
    zip -r ../xle-openai.zip . && cd ..
    ```
    The root `plugin.json` (agent-plugins format, OpenAI fields under
    `extensions.com.openai`) and `mcp.json` (`node ${PLUGIN_ROOT}/launcher/xle.js`) are what
-   the portal reads. The engines make the ZIP about 45 MB; the docs give no size limit.
+   the portal reads. The ZIP is well under 1 MB: the engine is downloaded on first run.
 5. **Create plugin** → **Skills only** (the path for an approved local MCP plugin) →
-   **Upload ZIP**. Fill in the fields from the texts below, add the test cases, submit for
-   review.
+   **Upload ZIP**. Fill in the fields from the texts below, add the test cases, and give the
+   contact email Mathieu gives in the form; submit for review.
 
 ### Allowlisting request (paste)
 
@@ -317,21 +324,12 @@ licence https://github.com/kodatahq/xle/blob/main/LICENSE
 - **D1. npm scope.** The packages use `@xlehq` (`@xle` is taken). If the `xlehq` org
   cannot be created, pick another scope; renaming touches `bindings/*/package.json`,
   `scripts/release/stage-npm.mjs` and the docs.
-- **D2. Claude directory build.** The directory refuses files over 5 MiB and a `bin/`
-  folder. Options: (a) a separate directory branch with no `engines/` and no `bin/`, whose
-  `.mcp.json` runs `npx -y xle@0.1.0 mcp` (allowed when the version is pinned exactly, but held
-  for a human reviewer, and the plugin then needs Node with npm and network on first start;
-  the `xle` CLI is no longer on Claude Code's PATH); (b) keep the plugin as it is and
-  let the launcher download the engines from the GitHub release (the code exists:
-  `docs/plugin-distribution.md`), moving `bin/` to another folder. (b) keeps the plugin
-  working offline-after-install and without npm; (a) is less code.
-- **D3. Smithery namespace** (`kodatahq` suggested), created when you sign in.
-- **D4. Contact email** for the Claude directory and the OpenAI portal (both show it to
-  reviewers, not to users).
-- **D5. OpenAI contact** to send the allowlisting request to.
+- **Settled**: the Claude plugin downloads its engine from the GitHub release (no `bin/`,
+  under 5 MB); Smithery namespace `kodatahq`; the reviewer contact email is the one Mathieu
+  gives in each form (not written in the repo); the OpenAI directory waits for a contact.
 - **D6. Privacy page.** `docs/privacy.md` is a draft written from what the code does (no
   telemetry, no network calls besides installs and the checksum-pinned engine download).
-  Read it before the OpenAI and Claude submissions link to it.
+  Read it before the Claude submission links to it.
 
 ## Follow-ups (not started)
 

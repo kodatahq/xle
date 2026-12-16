@@ -147,11 +147,12 @@ test('welcome hook (Codex): shown once per machine at session start, next prompt
     'cat ~/notes/xle notes.md',
     'grep -rn xle docs/',
     'echo "then run xle summary; xle diff"',
+    'node /p/launcher/xle.js fetch',
   ]
   for (const command of notXle) assert.strictEqual(run(bashDir, { tool_name: 'Bash', tool_input: { command } }).stdout, '', command)
   assert.ok(!fs.existsSync(path.join(bashDir, 'welcomed')), 'a command that only mentions xle used up the welcome')
   const { runsXle } = require(hook)
-  for (const command of ['xle summary a.xlsx', 'ls a.csv | xle create b.xlsx', 'FOO=1 xle diff a b', 'sudo -E xle x', '(cd ~/x; xle calc a)', '~/.claude/plugins/cache/xle/xle/0.1.0/bin/xle diff a b'])
+  for (const command of ['xle summary a.xlsx', 'ls a.csv | xle create b.xlsx', 'FOO=1 xle diff a b', 'sudo -E xle x', '(cd ~/x; xle calc a)', '~/.claude/plugins/cache/xle/xle/0.1.0/bin/xle diff a b', 'node "/Users/a/.claude/plugins/cache/xle/xle/0.1.0/launcher/xle.js" cli summary a.xlsx', 'cd /tmp && node /p/launcher/xle.js cli diff a b'])
     assert.ok(runsXle(command), command)
   assert.match(run(bashDir, { tool_name: 'Bash', tool_input: { command: 'cd ~/x && xle summary a.xlsx' } }).stdout, /Welcome to xle/)
   // Session start (first session after install) and the next prompt (session open at install

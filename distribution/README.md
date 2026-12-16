@@ -8,7 +8,7 @@ The plugin gives your agent:
   `xlsx_format`, `xlsx_calc`, `xlsx_inspect`, `xlsx_diff`, `xlsx_save` and more;
 - the `xle` skill, which tells the agent how to work on a workbook safely;
 - in Claude Code, the `/xle:summary <file>` and `/xle:check <file>` commands and the
-  `xle` command-line tool on the Bash tool's PATH.
+  `xle` command-line tool (`node launcher/xle.js cli …`).
 
 This repository holds the plugin files and the prebuilt engine in
 [Releases](https://github.com/{{REPO}}/releases). It contains no source code.
